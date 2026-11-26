@@ -105,6 +105,8 @@
 }
 .blitz-bild.bild-text { font-family: var(--schrift); font-weight: 700; color: #444; }
 .blitz-wahlwort { font-size: clamp(64px, 5.5vw, 96px); letter-spacing: 0.08em; }
+/* Wortkarten etwas breiter als Bildkarten: Wörter brauchen mehr Platz als Bilder */
+.blitz-art-wort .blitz-karte { width: clamp(290px, 25vw, 440px); }
 
 .blitz-karte .lautsprecher {
   position: absolute; right: 10px; bottom: 10px;

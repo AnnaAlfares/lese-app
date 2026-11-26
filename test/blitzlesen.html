@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../css/app.css">
   <!-- Nur für die Entwicklung: zeigt den Wortvorrat des Blitzlesens je Buchstabenstand und
        mit ?ablauf=… einen automatisch durchgeklickten Zustand (für Bildschirmfotos).
+       ?ablauf=start lässt sich auch von Hand bedienen, mit Tastatur: Leertaste = Runde starten, 1–3 = Karte.
        Einstellungen wie in der App: ?b=12&h=bfi&z=1 -->
   <style>
     .liste { font-size: 20px; letter-spacing: 0; }
@@ -27,6 +28,7 @@
     import { bildHtml, woerterMitBild } from '../js/bilder.js';
     import { aktiviereSprechknoepfe } from '../js/audio.js';
     import { starte, _intern } from '../js/module/blitzlesen.js';
+    import { modulRueckgabe, starteTastatur } from '../js/tastatur.js';
 
     addEventListener('error', ev => { document.getElementById('fehler').textContent += ev.message + '\n'; });
     addEventListener('unhandledrejection', ev => { document.getElementById('fehler').textContent += ev.reason + '\n'; });
@@ -58,7 +60,9 @@
       aktiviereSprechknoepfe(app);
       const modul = app.querySelector('.modul');
       const zustand = {};
-      starte(modul, { einstellungen: e, zustand });
+      // Rückgabe vereinheitlichen und die Digiboard-Tastatur anmelden (Leertaste, 1–3) wie in app.js
+      const { tasten } = modulRueckgabe(starte(modul, { einstellungen: e, zustand }));
+      starteTastatur(() => tasten);
       const warte = ms => new Promise(ok => setTimeout(ok, ms));
       const bis = async sel => { for (let i = 0; i < 200 && !modul.querySelector(sel); i++) await warte(50); };
       const klick = sel => modul.querySelector(sel)?.click();
