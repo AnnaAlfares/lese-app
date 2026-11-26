@@ -22,7 +22,9 @@
     <h1>Testseite Rutschen</h1>
     <p>Das Modul läuft hier direkt, ohne den Lader aus app.js. Buchstabenstand und Hilfen kommen aus der Adresse,
       z. B. <a href="?b=12&h=bfi">?b=12&amp;h=bfi</a> · <a href="?b=5&h=0">?b=5&amp;h=0</a> ·
-      <a href="?b=4&h=f">?b=4&amp;h=f</a></p>
+      <a href="?b=4&h=f">?b=4&amp;h=f</a> · erst selbst lesen: <a href="?b=12&h=bfi&v=nach">?v=nach</a> ·
+      Grundschrift: <a href="?b=12&h=bfi&s=grund">?s=grund</a>.
+      Tasten: Leertaste = weiter, Enter = aufdecken/vorsprechen, 1/2 = Silben/Wörter.</p>
     <p><button id="neustart">Modul neu starten</button> <button id="beenden">Aufräumen (wie Verlassen)</button>
       <span id="meldung"></span></p>
     <div id="modul"></div>
@@ -34,6 +36,7 @@
   </main>
   <script type="module">
     import { BUCHSTABEN, leseEinstellungen } from '../js/config.js';
+    import { modulRueckgabe, starteTastatur } from '../js/tastatur.js';
     import { aktiviereSprechknoepfe } from '../js/audio.js';
     import { starte, rutschSilben, rutschWoerter } from '../js/module/rutschen.js';
 
@@ -41,13 +44,15 @@
     const behaelter = document.getElementById('modul');
     const meldung = t => { document.getElementById('meldung').textContent = t; };
     const zustand = { sterne: [0, 0, 0, 0, 0] };
-    let aufraeumen = null;
+    let aufraeumen = null, tasten = null;
+    const einstellungen = leseEinstellungen();
     function neu() {
       aufraeumen?.();
-      aufraeumen = starte(behaelter, { einstellungen: leseEinstellungen(), zustand,
-        zurueck: () => meldung(`zurueck() aufgerufen, Sterne: ${zustand.sterne.join(' ')}`) });
+      ({ aufraeumen, tasten } = modulRueckgabe(starte(behaelter, { einstellungen, zustand,
+        zurueck: () => meldung(`zurueck() aufgerufen, Sterne: ${zustand.sterne.join(' ')}`) })));
       meldung('');
     }
+    starteTastatur(() => tasten); // Leertaste = weiter, Enter = aufdecken, 1/2 = Silben/Wörter
     document.getElementById('neustart').onclick = neu;
     document.getElementById('beenden').onclick = () => { aufraeumen?.(); aufraeumen = null; behaelter.innerHTML = ''; meldung('aufgeräumt'); };
     aktiviereSprechknoepfe(behaelter);

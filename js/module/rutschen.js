@@ -32,6 +32,14 @@ const STUFE = 3; // Rutschen gehört zu Stufe 3 (Laute verbinden): zählt für d
 const LOB_ZUR_HAELFTE = true;
 const LOB_AB_AUFGABEN = 4; // in sehr kurzen Runden (z. B. nur „Mama“ bei Stand 4) kein Lob mittendrin
 
+// VORLESEN (Einstellung der Lehrkraft, URL v=vor / v=nach, Entscheidung Anna):
+//   'vor'  – wie bisher: Laut klingt beim Rutschen, danach spricht die App Silbe/Wort vor, dann liest das Kind.
+//   'nach' – das Kind rutscht und liest zuerst selbst; Silbe/Wort spricht die App erst danach zur Kontrolle,
+//            wenn „Aufdecken“ getippt wird (Digiboard: Enter). Erst dann erscheint der Weiter-Pfeil.
+// OFFEN (Rückfrage an Anna): Soll im Modus 'nach' beim Rutschen der gedehnte Laut klingen?
+//   true = ja (nur die Silbe/das Wort wird zurückgehalten), false = ganz stumm rutschen.
+const LAUT_BEIM_RUTSCHEN_NACH = true;
+
 // ---------------------------------------------------------------------------
 // Auswahl des Lesestoffs (Wörter und Silben kommen aus woerter.js)
 // ---------------------------------------------------------------------------
@@ -92,22 +100,22 @@ const svgRutsche = (silbe, farbe) => {
     // Vokal-Rutsche: oben der Vokal, die ganze Bahn lang klingt nur er; unten eine leere Landestelle
     return `
   <svg viewBox="0 0 ${BREITE} ${HOEHE}" class="rutsch-bild rutsch-nur-vokal" style="--farbe:${farbe}">
-    <circle class="rutsch-leuchte rutsch-leuchte-k" cx="80" cy="78" r="66"/>
+    <circle class="rutsch-leuchte rutsch-leuchte-k" cx="80" cy="64" r="62"/>
     <path class="rutsch-bahn-grund" d="${BAHN}"/>
     <path class="rutsch-bahn-weg" d="${BAHN}"/>
     ${HALTESPUR.map(([x, y]) => `<text class="rutsch-haltespur" x="${x}" y="${y}">${k.text.toLowerCase()}</text>`).join('')}
     <ellipse class="rutsch-landung" cx="280" cy="400" rx="70" ry="22"/>
-    <text class="rutsch-laut rutsch-laut-k" x="80" y="112">${k.text}</text>
+    <text class="rutsch-laut rutsch-laut-k" x="80" y="96">${k.text}</text>
     <circle class="rutsch-kugel" cx="80" cy="150" r="34"/>
   </svg>`;
   }
   return `
   <svg viewBox="0 0 ${BREITE} ${HOEHE}" class="rutsch-bild" style="--farbe:${farbe}">
-    <circle class="rutsch-leuchte rutsch-leuchte-k" cx="80" cy="78" r="66"/>
+    <circle class="rutsch-leuchte rutsch-leuchte-k" cx="80" cy="64" r="62"/>
     <circle class="rutsch-leuchte rutsch-leuchte-v" cx="280" cy="405" r="62"/>
     <path class="rutsch-bahn-grund" d="${BAHN}"/>
     <path class="rutsch-bahn-weg" d="${BAHN}"/>
-    <text class="rutsch-laut rutsch-laut-k" x="80" y="112">${k.text}</text>
+    <text class="rutsch-laut rutsch-laut-k" x="80" y="96">${k.text}</text>
     <text class="rutsch-laut rutsch-laut-v" x="280" y="442">${v.text}</text>
     <circle class="rutsch-kugel" cx="80" cy="150" r="34"/>
   </svg>`;
@@ -115,6 +123,9 @@ const svgRutsche = (silbe, farbe) => {
 
 const PFEIL_WEITER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
   stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 H19 M13 5 L20 12 L13 19"/></svg>`;
+const AUFDECKEN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+  stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+  <circle cx="12" cy="12" r="3"/></svg>`;
 const NOCHMAL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
   stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>`;
 const LAUTSPRECHER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
@@ -151,7 +162,10 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
   const vorrat = { silben: rutschSilben(stand), woerter: rutschWoerter(stand) };
   const farbe = i => (hilfen.farben ? (i % 2 ? 'var(--silbe-rot)' : 'var(--silbe-blau)') : 'var(--text)');
 
+  const erstVorsprechen = einstellungen.vorlesen !== 'nach'; // 'vor' (Standard) oder 'nach'
   let anleitungGehoert = false;
+  // Digiboard-Tastatur: jede Ansicht trägt hier ihre Tasten ein (tastatur.js schlägt bei jedem Druck nach)
+  let tasten = {};
   let aufraeumen = () => {};
   let beendet = false; // nach dem Verlassen keine verspäteten Töne/Änderungen mehr
 
@@ -172,6 +186,10 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
     for (const k of wurzel.querySelectorAll('[data-teil]')) {
       k.onclick = () => { weckeAudio(); starteRunde(k.dataset.teil); };
     }
+    const knoepfe = [...wurzel.querySelectorAll('[data-teil]')];
+    tasten = {
+      wahl(n) { const k = knoepfe[n - 1]; if (!k || k.disabled) return false; k.click(); },
+    };
   }
 
   // --- Eine Runde -----------------------------------------------------------
@@ -191,7 +209,7 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
       // Fortschritt der Runde als Punkte (keine Sterne – Sterne gibt es nur für die Stufe, siehe sterne.js)
       const punkte = aufgaben.map((_, i) => `<span class="rutsch-punkt${i < nr ? ' rutsch-voll' : ''}"></span>`).join('');
       wurzel.innerHTML = `
-        <div class="rutsch-modul" style="--anzahl:${n}">
+        <div class="rutsch-modul${erstVorsprechen ? '' : ' rutsch-nach'}" style="--anzahl:${n}">
           <div class="rutsch-leiste"><div class="rutsch-punkte">${punkte}</div></div>
           <div class="rutsch-bahnen">
             ${aufgabe.silben.map((s, i) => `<div class="rutsch-feld${i === 0 ? ' rutsch-dran' : ''}">${svgRutsche(s, farbe(i))}</div>`).join('')}
@@ -203,37 +221,61 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
             </div>
             <button class="lautsprecher rutsch-vorlesen" aria-label="Vorlesen"
               ${n === 1 ? `data-sprich-silbe="${aufgabe.text}"` : `data-sprich-wort="${aufgabe.text}"`}>${LAUTSPRECHER}</button>
+            ${erstVorsprechen ? '' : `<button class="rutsch-aufdecken" aria-label="Aufdecken">${AUFDECKEN}</button>`}
             <button class="rutsch-weiter" aria-label="Weiter">${PFEIL_WEITER}</button>
           </div>
         </div>`;
       const el = wurzel.querySelector('.rutsch-modul');
       el.querySelector('.rutsch-nochmal').onclick = () => zeigeAufgabe();
-      el.querySelector('.rutsch-weiter').onclick = () => {
+      const weiterKnopf = el.querySelector('.rutsch-weiter');
+      weiterKnopf.onclick = () => {
         nr += 1;
         if (nr < aufgaben.length) zeigeAufgabe(); else zeigeEnde();
       };
+      // Modus 'nach': erst selbst lesen, dann aufdecken (vorsprechen), dann weiter
+      let aufgedeckt = false;
+      const sprichAufgabe = () => (n === 1 ? sprichSilbe(aufgabe.text) : sprichWort(aufgabe.text));
+      async function deckeAuf() {
+        if (aufgedeckt) { sprichAufgabe(); return; }
+        aufgedeckt = true;
+        el.classList.add('rutsch-aufgedeckt');
+        await sprichAufgabe();
+        if (nochAktuell() && istHaelfte()) lobe(wurzel); // LOB zur Halbzeit erst nach dem Vorsprechen
+      }
+      el.querySelector('.rutsch-aufdecken')?.addEventListener('click', deckeAuf);
+      const geschafft = () => el.classList.contains('rutsch-geschafft');
+      const weiterSichtbar = () => geschafft() && (erstVorsprechen || aufgedeckt);
+      tasten = {
+        weiter() { if (!weiterSichtbar()) return false; weiterKnopf.click(); },
+        // Enter: im Modus 'nach' aufdecken; sonst (oder danach) Silbe/Wort noch einmal vorsprechen
+        aufdecken() {
+          if (!geschafft()) return false;
+          if (erstVorsprechen) sprichAufgabe(); else deckeAuf();
+        },
+      };
 
       const rutschen = [...el.querySelectorAll('.rutsch-feld')];
-      const steuerungen = rutschen.map((r, i) => macheRutschbar(r, aufgabe.silben[i], () => fertig(i)));
+      const mitLaut = erstVorsprechen || LAUT_BEIM_RUTSCHEN_NACH;
+      const steuerungen = rutschen.map((r, i) => macheRutschbar(r, aufgabe.silben[i], () => fertig(i), { mitLaut }));
       aufraeumen = () => steuerungen.forEach(s => s.abbrechen());
 
       // gilt diese Aufgabe noch? (Kind hat inzwischen „nochmal“ getippt oder das Modul verlassen)
       const nochAktuell = () => !beendet && el.isConnected;
+      const istHaelfte = () => LOB_ZUR_HAELFTE && aufgaben.length >= LOB_AB_AUFGABEN
+        && nr + 1 === Math.ceil(aufgaben.length / 2);
 
       async function fertig(i) {
         rutschen[i].classList.replace('rutsch-dran', 'rutsch-gerutscht');
-        await sprichSilbe(aufgabe.silben[i].text);
+        if (erstVorsprechen) await sprichSilbe(aufgabe.silben[i].text);
         if (!nochAktuell()) return;
         if (i + 1 < n) { rutschen[i + 1].classList.add('rutsch-dran'); return; }
-        if (n > 1) await sprichWort(aufgabe.text);
+        if (erstVorsprechen && n > 1) await sprichWort(aufgabe.text);
         if (!nochAktuell()) return;
         // Jetzt liest das Kind selbst: Silbe/Wort groß zeigen, dann „weiter“
         el.classList.add('rutsch-geschafft');
         // STERNE: Eine Einheit ist gelesen (Silbe bzw. Wort, selbst gerutscht) → still zählen
         sterneRunde?.zaehle();
-        const haelfte = LOB_ZUR_HAELFTE && aufgaben.length >= LOB_AB_AUFGABEN
-          && nr + 1 === Math.ceil(aufgaben.length / 2);
-        if (haelfte) lobe(wurzel);               // LOB zur Halbzeit
+        if (erstVorsprechen && istHaelfte()) lobe(wurzel); // LOB zur Halbzeit ('nach': erst nach dem Aufdecken)
         else if (nr === 0) sprichAnsage('rutschen-jetzt-du');
       }
     }
@@ -256,6 +298,9 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
       wurzel.querySelector('.rutsch-nochmal-runde').onclick = () => starteRunde(teil);
       wurzel.querySelector('.rutsch-zur-auswahl').onclick = zeigeAuswahl;
       wurzel.querySelector('.rutsch-fertig')?.addEventListener('click', () => { schliessen(); zurueck(); });
+      tasten = {
+        weiter() { wurzel.querySelector('.rutsch-nochmal-runde').click(); }, // Leertaste: noch eine Runde
+      };
     }
   }
 
@@ -266,13 +311,22 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
   }
 
   zeigeAuswahl();
-  return schliessen; // app.js ruft das beim Verlassen auf
+  return {
+    aufraeumen: schliessen, // app.js ruft das beim Verlassen auf
+    // Leertaste = weiter, Enter = aufdecken/vorsprechen, 1/2 = Silben/Wörter wählen (je nach Ansicht)
+    tasten: {
+      // ohne passende Funktion: false = Taste nicht benutzt; sonst deren Rückgabe (undefined = behandelt)
+      weiter: () => (tasten.weiter ? tasten.weiter() : false),
+      aufdecken: () => (tasten.aufdecken ? tasten.aufdecken() : false),
+      wahl: n => (tasten.wahl ? tasten.wahl(n) : false),
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
 // Fingerverfolgung entlang der Bahn und gehaltener Laut
 // ---------------------------------------------------------------------------
-function macheRutschbar(rutsche, silbe, beiFertig) {
+function macheRutschbar(rutsche, silbe, beiFertig, { mitLaut = true } = {}) {
   const svg = rutsche.querySelector('svg');
   const weg = svg.querySelector('.rutsch-bahn-weg');
   const kugel = svg.querySelector('.rutsch-kugel');
@@ -300,7 +354,8 @@ function macheRutschbar(rutsche, silbe, beiFertig) {
   function klinge(id) {
     if (klang?.id === id) return;
     klang?.halt.stop();
-    klang = id ? { id, halt: halteLaut(id, { schleife: !ZWIELAUTE.has(id) }) } : null;
+    // ohne Laut (Modus 'nach', falls so eingestellt): nur das Leuchten, kein Ton
+    klang = id ? { id, halt: mitLaut ? halteLaut(id, { schleife: !ZWIELAUTE.has(id) }) : { stop() {} } } : null;
     svg.classList.toggle('rutsch-klingt-k', id !== null && id === oben);
     svg.classList.toggle('rutsch-klingt-v', id !== null && id === unten);
   }
