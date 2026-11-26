@@ -48,11 +48,15 @@
 
 .st-zeile {
   display: grid;
-  grid-template-columns: repeat(var(--spalten), calc(var(--groesse) * 3.4));
+  /* mindestens 3,4 Zeichenbreiten; breite Silben (Grundschrift, SCHAU) dürfen die Spalte verbreitern –
+     passt der Teppich dann nicht mehr, verkleinert silbenteppich.js (passeBreiteAn) die Schrift */
+  grid-template-columns: repeat(var(--spalten), minmax(calc(var(--groesse) * 3.4), max-content));
   gap: calc(var(--groesse) * 0.2);
 }
 .st-feld {
   font-size: var(--groesse);
+  white-space: nowrap;
+  padding: 0 0.15em;
   line-height: 1.35;
   letter-spacing: 0.08em;
   text-align: center;

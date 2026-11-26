@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/belohnung.css">
   <!-- Nur für die Entwicklung: startet js/module/silbenteppich.js direkt, ohne den Modul-Lader in app.js.
-       Einstellungen wie in der App über die Adresse, z. B. silbenteppich.html?b=12&h=bfk&z=1 -->
+       Einstellungen wie in der App über die Adresse, z. B. silbenteppich.html?b=12&h=bfk&z=1&s=grund
+       Digiboard-Tasten: 1–3 Modus, Leertaste Start/nächste Silbe/noch einmal, Enter Start/vorsprechen -->
   <style>
     .testleiste { font-size: 18px; letter-spacing: 0; padding: 8px 40px; background: #f1eee8; }
     .testleiste a { margin-right: 12px; }
@@ -19,7 +20,8 @@
     Testseite · Stand:
     <a href="?b=2&z=1">2 (M)</a><a href="?b=5&z=1">5 (L)</a><a href="?b=12&h=bfk&z=1">12 (U)</a>
     <a href="?b=17&z=1">17 (Ei)</a><a href="?b=25&z=1">25 (ie)</a><a href="?b=41&z=1">41 (alle)</a>
-    · <a href="?b=12&z=1&tm=1">jeder Durchgang neu gemischt</a> · <a href="?b=12&z=0">Zeitmodus aus</a> · <a href="?b=12&h=0&z=1">ohne Hilfen</a>
+    · <a href="?b=12&z=1&tm=1">jeder Durchgang neu gemischt</a> · <a href="?b=12&z=0">Zeitmodus aus</a> · <a href="?b=12&h=bfk&z=1&s=grund">Grundschrift</a>
+    · <a href="?b=25&z=1&s=grund">Grundschrift, Stand 25</a> · <a href="?b=12&h=0&z=1">ohne Hilfen</a>
     · <span id="info"></span> · Stufe 4: <span id="sterne"></span>
   </div>
   <main>
@@ -28,22 +30,28 @@
     <div class="modul" id="behaelter"></div>
   </main>
   <script type="module">
-    import { leseEinstellungen, BUCHSTABEN } from '../js/config.js';
+    import { leseEinstellungen, BUCHSTABEN, wendeSchriftAn } from '../js/config.js';
     import { starte } from '../js/module/silbenteppich.js';
+    import { modulRueckgabe, starteTastatur } from '../js/tastatur.js';
     import { setzeSpielstand } from '../js/sterne.js';
 
     const einstellungen = leseEinstellungen();
+    wendeSchriftAn(einstellungen.schrift);   // s=andika | s=grund | s=system
     const zustand = {};
     setzeSpielstand(zustand);
     const behaelter = document.getElementById('behaelter');
     document.getElementById('info').textContent =
       `Stand ${einstellungen.stand} (zuletzt ${BUCHSTABEN[einstellungen.stand - 1].anzeige}), `
-      + `Zeitmodus ${einstellungen.zeitmodus ? 'an' : 'aus'}`;
+      + `Zeitmodus ${einstellungen.zeitmodus ? 'an' : 'aus'}, Schrift ${einstellungen.schrift}`;
 
-    let aufraeumen = starte(behaelter, { einstellungen, zustand, zurueck: () => console.log('zurück zur Stufe') });
+    // Modul starten; Rückgabe vereinheitlicht ({ aufraeumen, tasten }), Digiboard-Tasten wie in app.js
+    const starteModul = () => modulRueckgabe(
+      starte(behaelter, { einstellungen, zustand, zurueck: () => console.log('zurück zur Stufe') }));
+    let modul = starteModul();
+    starteTastatur(() => modul.tasten);
     document.getElementById('neustart').addEventListener('click', () => {
-      aufraeumen?.();
-      aufraeumen = starte(behaelter, { einstellungen, zustand, zurueck: () => console.log('zurück zur Stufe') });
+      modul.aufraeumen?.();
+      modul = starteModul();
     });
     // Sterne und Zähler der Stufe 4 mitlaufen lassen (nur zur Kontrolle)
     setInterval(() => {

@@ -211,13 +211,15 @@ function ladeCSS() {
  * @param {HTMLElement} wurzel Behälter, in den das Modul zeichnet
  * @param {{einstellungen: object, zustand: object, zurueck?: () => void}} optionen
  *   zustand: Spielstand; Sterne nur über starteRunde() aus sterne.js
- * @returns {() => void} Aufräum-Funktion: Zeitgeber und Ton stoppen
+ * @returns {{aufraeumen: () => void, tasten: object}} Aufräumen (Zeitgeber, Ton) und Digiboard-Tasten
  */
 export function starte(wurzel, { einstellungen, zustand }) {
   ladeCSS();
   const { stand, hilfen } = einstellungen;
   if (wahl.farben === null) wahl.farben = hilfen.farben; // Vorgabe der Lehrkraft
   let aufraeumen = () => {};
+  // Digiboard-Tastatur (tastatur.js): jede Ansicht setzt hier, was ihre Tasten tun
+  let tastenJetzt = {};
 
   // ----- Auswahl: Modus und Darstellung -----
   function zeigeAuswahl() {
@@ -252,6 +254,15 @@ export function starte(wurzel, { einstellungen, zustand }) {
           ${SYMBOL.stoppuhr}<span class="titel">Zeit stoppen</span></button>` : ''}
       </div>`;
 
+    // Tasten 1–3 wählen den Modus (in der Reihenfolge der Kacheln)
+    tastenJetzt = {
+      wahl(n) {
+        const kachel = wurzel.querySelectorAll('[data-modus]')[n - 1];
+        if (!kachel) return false;
+        kachel.click();
+      },
+    };
+
     wurzel.onclick = e => {
       const z = e.target.closest('button');
       if (!z) return;
@@ -282,6 +293,7 @@ export function starte(wurzel, { einstellungen, zustand }) {
     if (!felder.length) {
       wurzel.innerHTML = '<p class="st-hinweis">Mit den bisherigen Buchstaben gibt es noch keine Silben.</p>';
       wurzel.onclick = null;
+      tastenJetzt = {};
       return;
     }
 
@@ -322,6 +334,7 @@ export function starte(wurzel, { einstellungen, zustand }) {
 
     const $ = s => wurzel.querySelector(s);
     const feldEl = [...wurzel.querySelectorAll('.st-feld[data-i]')];
+    passeBreiteAn(wurzel);
     zeigeRekord();
     markiere();
 
@@ -458,17 +471,36 @@ export function starte(wurzel, { einstellungen, zustand }) {
       fasseRundeZusammen(neuerRekord);
     }
 
+    function vorsprechenAktuell() {
+      const p = sprich(felder[i].art, felder[i].wert).finally(() => { if (vorsprechen === p) vorsprechen = null; });
+      vorsprechen = p;
+    }
+    function nochEinmal() {
+      sprichAnsage('noch-einmal-lesen');
+      zeigeTeppich(modus);
+    }
+
+    // Digiboard: Leertaste = Start bzw. nächste Silbe (am Ende: noch einmal), Enter = Start bzw. vorsprechen
+    tastenJetzt = {
+      weiter() {
+        if (fertig) return nochEinmal();
+        if (!laeuft) return start();
+        weiter();
+      },
+      aufdecken() {
+        if (fertig) return false;
+        if (!laeuft) return start();
+        vorsprechenAktuell();
+      },
+    };
+
     wurzel.onclick = e => {
       if (e.target.closest('.st-auswahl')) return zeigeAuswahl();
       if (e.target.closest('.st-start')) return start();
       if (e.target.closest('.st-schritt')) return schrittZurueck();
-      if (e.target.closest('.st-vorlesen')) {
-        const p = sprich(felder[i].art, felder[i].wert).finally(() => { if (vorsprechen === p) vorsprechen = null; });
-        vorsprechen = p;
-        return;
-      }
+      if (e.target.closest('.st-vorlesen')) return vorsprechenAktuell();
       const aktion = e.target.closest('[data-aktion]')?.dataset.aktion;
-      if (aktion === 'nochmal') { sprichAnsage('noch-einmal-lesen'); return zeigeTeppich(modus); }
+      if (aktion === 'nochmal') return nochEinmal();
       if (aktion === 'auswahl') return zeigeAuswahl();
       if (aktion === 'neu') { sprichAnsage('neuer-teppich'); if (!neuMischen) wahl.nummer++; return zeigeTeppich(modus); }
       if (e.target.closest('.st-teppich')) weiter(); // Antippen irgendwo auf dem Teppich: nächste Silbe
@@ -479,12 +511,45 @@ export function starte(wurzel, { einstellungen, zustand }) {
 
   zeigeAuswahl();
 
-  // Aufräumen beim Verlassen (ruft app.js auf): Zeitgeber, laufender Ton, Klick-Handler
-  return () => {
-    aufraeumen();
-    stoppe();
-    wurzel.onclick = null;
+  return {
+    // Aufräumen beim Verlassen (ruft app.js auf): Zeitgeber, laufender Ton, Klick-Handler
+    aufraeumen() {
+      aufraeumen();
+      stoppe();
+      wurzel.onclick = null;
+      tastenJetzt = {};
+    },
+    // Digiboard-Tastatur: wird bei jedem Tastendruck nachgeschlagen, je nach Ansicht
+    tasten: {
+      weiter: () => (tastenJetzt.weiter ? tastenJetzt.weiter() : false),
+      aufdecken: () => (tastenJetzt.aufdecken ? tastenJetzt.aufdecken() : false),
+      wahl: n => (tastenJetzt.wahl ? tastenJetzt.wahl(n) : false),
+    },
   };
+}
+
+/**
+ * Breite Schriften (z. B. Grundschrift, „SCHAU“ in Großbuchstaben) passen nicht immer in die Spalten.
+ * Die Spalten wachsen dann mit (CSS: minmax … max-content); ist der Teppich breiter als der Platz,
+ * wird die Schrift gerade so weit verkleinert, dass er passt – nie unter 32 px (Regel 7).
+ * Gemessen wird erst, wenn die Schriften geladen sind (sonst misst man die Ersatzschrift).
+ */
+const MIN_SCHRIFT_PX = 32;
+function passeBreiteAn(wurzel) {
+  const messe = () => {
+    const teppich = wurzel.querySelector('.st-teppich');
+    const feld = teppich?.querySelector('.st-feld[data-i]');
+    if (!feld || !teppich.isConnected) return;
+    teppich.style.removeProperty('--groesse');
+    const platz = teppich.clientWidth;
+    if (!platz) return;                                   // nicht sichtbar (oder ohne Layout, z. B. Tests)
+    const faktor = platz / teppich.scrollWidth;
+    if (faktor >= 1) return;
+    const jetzt = parseFloat(getComputedStyle(feld).fontSize);
+    teppich.style.setProperty('--groesse', `${Math.max(MIN_SCHRIFT_PX, Math.floor(jetzt * faktor * 0.97))}px`);
+  };
+  messe();
+  document.fonts?.ready.then(messe);
 }
 
 /** Lautsprecher nur zeigen, wenn es für art/wert einen Ton gibt (Aufnahme oder Ersatzstimme). */
