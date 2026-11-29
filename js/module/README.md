@@ -179,6 +179,7 @@ eine Regel `.fertig svg { width: 36px }` hat in einem anderen Modul jedes Bild i
 | Leseapparat | `la-` | `.la-apparat`, `.la-bogen` |
 | Rutschen | `rutsch-` | `.rutsch-punkt`, `.rutsch-voll` |
 | Silbenteppich | `st-` | `.st-ende` |
+| Monsternamen | `mn-` | `.mn-silbe`, `.mn-buehne` |
 | neues Modul | kurzes, eindeutiges Präfix | z. B. `wf-` (Wort-Fang) |
 
 Regeln:

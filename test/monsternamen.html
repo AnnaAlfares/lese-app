@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Test – Monsternamen</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/belohnung.css">
+  <link rel="stylesheet" href="../css/monsternamen.css">
+  <style>
+    .mnt-info { font-size: 18px; letter-spacing: 0; line-height: 1.4; padding: 0 40px 40px; }
+    .mnt-info h2 { font-size: 26px; }
+    .mnt-info table { border-collapse: collapse; background: #fff; }
+    .mnt-info th, .mnt-info td { border: 1px solid #ddd; padding: 4px 10px; text-align: left; vertical-align: top; }
+    .mnt-reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mnt-reihe figure { margin: 0; text-align: center; font-size: 20px; }
+    .mnt-reihe svg { width: 110px; height: 120px; display: block; }
+    .mnt-neu { background: var(--neu); }
+  </style>
+  <!-- Nur für die Entwicklung: startet das Modul direkt (ohne Lader in app.js), Einstellungen aus der Adresse,
+       z. B. test/monsternamen.html?b=12&h=bfk&v=nach (p=1: auch nicht dehnbare Laute, s=grund: Grundschrift).
+       ?info=1 zeigt unter dem Modul Silbenvorrat, Beispielnamen, Sperrliste und Monster-Merkmale. -->
+</head>
+<body>
+  <main id="app">
+    <div class="kopf">
+      <a class="knopf zurueck" aria-label="Zurück" href="../index.html"><svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 4 L7 12 L15 20"/></svg></a>
+      <h1>Monsternamen</h1>
+    </div>
+    <div class="modul"></div>
+  </main>
+  <section class="mnt-info" id="info" hidden></section>
+  <script type="module">
+    import { leseEinstellungen, mitEinstellungen } from '../js/config.js';
+    import { aktiviereSprechknoepfe } from '../js/audio.js';
+    import { setzeSpielstand } from '../js/sterne.js';
+    import { modulRueckgabe, starteTastatur } from '../js/tastatur.js';
+    import { starte, silbenVorrat, erzeugeName, nameAus, monsterSvg, merkmale, TEILE } from '../js/module/monsternamen.js';
+    import { sperrGrund } from '../js/sperrliste.js';
+
+    const einstellungen = leseEinstellungen();
+    const zustand = {};
+    setzeSpielstand(zustand);
+    window.zustand = zustand; // zum Nachsehen in der Konsole: Zähler und Sterne
+
+    const app = document.getElementById('app');
+    app.querySelector('.zurueck').href = mitEinstellungen('../index.html', einstellungen);
+    aktiviereSprechknoepfe(app);
+    const zurIndex = () => { location.href = app.querySelector('.zurueck').href; };
+    const { aufraeumen, tasten } = modulRueckgabe(starte(app.querySelector('.modul'), { einstellungen, zustand, zurueck: zurIndex }));
+    starteTastatur(() => tasten, { zurueck: () => { zurIndex(); return true; } });
+    window.addEventListener('pagehide', () => aufraeumen?.());
+
+    // ---------- Info für die Entwicklung ----------
+    if (new URLSearchParams(location.search).get('info') === '1') {
+      const info = document.getElementById('info');
+      info.hidden = false;
+      const vorrat = silbenVorrat(einstellungen.stand, einstellungen.plosive);
+      // alle 2-silbigen Kombinationen prüfen: welche sperrt die Sperrliste?
+      const gesperrt = [];
+      let erlaubt = 0;
+      for (const a of vorrat.offen) for (const b of vorrat.offen) {
+        if (a.text === b.text) continue;
+        const name = nameAus([a, b]);
+        const grund = sperrGrund(name);
+        if (grund) gesperrt.push(`${name} (${grund})`); else erlaubt++;
+      }
+      const beispiele = TEILE.map(t => `<tr><th>Teil ${t.nr}</th><td>${Array.from({ length: 12 },
+        () => erzeugeName(vorrat, t)).filter(Boolean).map(nameAus).join(', ')}</td></tr>`).join('');
+      // gleiche erste Silbe = gleicher Körper: Lo-… mit verschiedenen zweiten Silben
+      const erste = vorrat.offen[0];
+      const reihe = vorrat.offen.filter(x => x.text !== erste.text).slice(0, 8)
+        .map(x => [erste, x]).map(si => `<figure>${monsterSvg(si, 'mnt')}${nameAus(si)}</figure>`).join('');
+      const alle = vorrat.offen.slice(0, 16).map(x => {
+        const si = [x, vorrat.offen.find(y => y.text !== x.text)];
+        return `<figure>${monsterSvg(si, 'mnt')}${nameAus(si)}</figure>`;
+      }).join('');
+      const mitAllem = Array.from({ length: 8 }, () => erzeugeName(vorrat, TEILE[2], [null, null, null]))
+        .filter(Boolean).map(si => `<figure>${monsterSvg(si, 'mnt')}${nameAus(si)}<br><small>${JSON.stringify(merkmale(si))}</small></figure>`).join('');
+      info.innerHTML = `
+        <h2>Silbenvorrat bei Stand ${einstellungen.stand} (${einstellungen.plosive ? 'mit' : 'ohne'} Plosive)</h2>
+        <p>${vorrat.offen.map(x => `<span class="${x.neu ? 'mnt-neu' : ''}">${x.text}</span>`).join(' · ')}</p>
+        <p>Schlusslaute: ${vorrat.schluss.join(', ') || '–'}</p>
+        <h2>Beispielnamen</h2><table>${beispiele}</table>
+        <h2>Sperrliste: zweisilbige Kombinationen</h2>
+        <p>${erlaubt} erlaubt, ${gesperrt.length} gesperrt: ${gesperrt.join(', ')}</p>
+        <h2>Gleiche erste Silbe = gleicher Körper</h2><div class="mnt-reihe">${reihe}</div>
+        <h2>Körper und Farbe je erste Silbe</h2><div class="mnt-reihe">${alle}</div>
+        <h2>Drei Silben mit Schlusslaut (alle Merkmale)</h2><div class="mnt-reihe">${mitAllem}</div>`;
+    }
+  </script>
+</body>
+</html>
