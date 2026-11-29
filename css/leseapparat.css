@@ -137,7 +137,7 @@
 }
 .la-knoepfe button svg { width: 40px; height: 40px; }
 .la-hoeren { width: 96px; }
-.la-modus, .la-gross { font-size: 24px; }
+.la-gross { font-size: 24px; }
 .la-gross[aria-pressed="true"] { background: #dcebdc; border-color: #4f8a4f; }
 .la-spricht .la-hoeren { border-color: var(--punkt); }
 

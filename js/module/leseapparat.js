@@ -4,9 +4,10 @@
 // die App spricht gedehnt vor (/mmm/ → /aaa/ → „ma“). Danach fährt das Kind selbst mit dem
 // Finger den Bogen entlang und liest laut.
 //
-// Zwei Abläufe (Hilfe abbaubar, CLAUDE.md Regel 5):
-//   'hoeren'  – erst vormachen, dann selbst lesen (Standard)
-//   'lesen'   – erst selbst lesen, dann zur Kontrolle anhören
+// Zwei Abläufe (Hilfe abbaubar, CLAUDE.md Regel 5). Die LEHRKRAFT entscheidet (Entscheidung Anna),
+// über einstellungen.vorlesen (URL-Parameter v):
+//   'vor'  – erst vormachen (Punkt gleitet, Laute gedehnt, Silbe), dann liest das Kind selbst (Standard)
+//   'nach' – das Kind zieht den Punkt selbst und liest, die App spricht danach die Silbe zur Kontrolle
 //
 // Links stehen nur Dehnlaute; nicht dehnbare Laute erst, wenn die Lehrkraft sie zuschaltet
 // (einstellungen.plosive, URL-Parameter p=1).
@@ -49,12 +50,6 @@ const PFEIL_HOCH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
   stroke-linecap="round" stroke-linejoin="round"><path d="M5 15 L12 8 L19 15"/></svg>`;
 const PFEIL_RUNTER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"
   stroke-linecap="round" stroke-linejoin="round"><path d="M5 9 L12 16 L19 9"/></svg>`;
-const OHR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-  stroke-linecap="round" stroke-linejoin="round"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/>
-  <path d="M10 9.5a2 2 0 0 1 4 0"/></svg>`;
-const AUGE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-  stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
-  <circle cx="12" cy="12" r="3"/></svg>`;
 const LAUTSPRECHER = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
   stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>
   <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
@@ -186,7 +181,6 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
       <button class="lautsprecher la-anleitung" data-sprich-ansage="leseapparat-anleitung"
         aria-label="Anleitung anhören">?</button>
       <button class="la-hoeren" aria-label="Vorlesen">${LAUTSPRECHER}</button>
-      <button class="la-modus" aria-label="Ablauf wechseln"></button>
       <button class="la-gross" aria-pressed="false" aria-label="Großbuchstabe am Anfang">Aa</button>
       <div class="la-fortschritt" aria-label="Fortschritt"></div>
     </div>`;
@@ -198,7 +192,6 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
   const punkt = apparat.querySelector('.la-punkt');
   const spur = apparat.querySelector('.la-spur');
   const silbeText = apparat.querySelector('.la-silbe');
-  const modusKnopf = apparat.querySelector('.la-modus');
   const grossKnopf = apparat.querySelector('.la-gross');
   const fortschritt = apparat.querySelector('.la-fortschritt');
 
@@ -211,7 +204,7 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
       k: { liste: baueStreifen(konsonanten, neu.id), i: 0, fenster: fensterK },
       v: { liste: baueStreifen(vokale, neu.id), i: 0, fenster: fensterV },
     },
-    modus: 'hoeren',
+    modus: einstellungen.vorlesen === 'nach' ? 'lesen' : 'hoeren', // fest für die ganze Übung
     gross: false,
     t: 0,               // Position des Punkts auf dem Bogen (0 … 1)
     vorgemacht: false,  // wurde die aktuelle Silbe schon vorgesprochen/gezeigt?
@@ -264,12 +257,6 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
   function markiere(seite) {
     fensterK.classList.toggle('la-aktiv', seite === 'k');
     fensterV.classList.toggle('la-aktiv', seite === 'v');
-  }
-
-  function zeichneModus() {
-    const hoeren = s.modus === 'hoeren';
-    modusKnopf.innerHTML = hoeren ? `${OHR}<span>zuerst hören</span>` : `${AUGE}<span>zuerst lesen</span>`;
-    modusKnopf.setAttribute('aria-label', hoeren ? 'Ablauf: zuerst hören' : 'Ablauf: zuerst selbst lesen');
   }
 
   /** Punkte = Fortschritt bis zum nächsten Stern (zentraler Zähler, zählt über Module weiter). */
@@ -508,12 +495,6 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
     if (pfeil) { weiter(pfeil.dataset.seite, Number(pfeil.dataset.richtung)); return; }
     if (e.target.closest('.la-hoeren')) { vormachen(); return; }
     if (e.target.closest('.la-silbe')) { abbrechen(); sprichSilbe(silbe()); return; }
-    if (e.target.closest('.la-modus')) {
-      s.modus = s.modus === 'hoeren' ? 'lesen' : 'hoeren';
-      zeichneModus();
-      neueSilbe(false);
-      return;
-    }
     if (e.target.closest('.la-gross')) {
       s.gross = !s.gross;
       grossKnopf.setAttribute('aria-pressed', String(s.gross));
@@ -530,7 +511,6 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
       .forEach(p => { p.hidden = st.liste.length < 2; });
     zeichneBand(seite);
   }
-  zeichneModus();
   zeichneFortschritt();
   // Kein automatisches Vorlesen beim Start: der Modulname wird gerade angesagt.
   neueSilbe(false);
