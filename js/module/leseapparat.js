@@ -15,8 +15,10 @@
 // Eigene Gestaltung; Idee „Leseapparat“ nach Ina Lehr, keine Übernahme der Vorlage.
 //
 // Schnittstelle (gemeinsam für alle Module, Lader in app.js):
-//   starte(behaelter, { einstellungen, zustand, zurueck }) → stopp()
-//   Kopfzeile mit Zurück-Pfeil und Modulname baut app.js; stopp() räumt beim Verlassen auf.
+//   starte(behaelter, { einstellungen, zustand, zurueck }) → { aufraeumen, tasten }
+//   Kopfzeile mit Zurück-Pfeil und Modulname baut app.js; aufraeumen() beim Verlassen.
+//   Digiboard-Tastatur (js/tastatur.js): Leertaste = nächster Konsonant, Enter = vorsprechen,
+//   1 = linker Streifen weiter, 2 = rechter Streifen weiter.
 
 import { BUCHSTABEN, GEWICHT_NEUER_BUCHSTABE } from '../config.js';
 import { sprichLaut, sprichSilbe, stoppe } from '../audio.js';
@@ -148,7 +150,7 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
   if (!konsonanten.length || !vokale.length) {
     behaelter.innerHTML = `<div class="la-hinweis">Für den Leseapparat braucht es mindestens einen
       Konsonanten (Dehnlaut) und einen Vokal. Bitte im Lehrkraft-Bereich den Buchstabenstand erhöhen.</div>`;
-    return () => {};
+    return { aufraeumen() {} };
   }
 
   const apparat = document.createElement('div');
@@ -239,7 +241,9 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
     band.innerHTML = [-2, -1, 0, 1, 2].map(d => {
       const b = st.liste[((st.i + d) % n + n) % n];
       const text = seite === 'k' ? zeigeK(b) : b.id;
-      return `<div class="la-zeichen${d === 0 ? ' la-jetzt' : ''}">${text}</div>`;
+      // Dreibuchstaben-Grapheme (sch, chs) etwas kleiner, damit sie auch in der Grundschrift ins Fenster passen
+      const lang = text.length >= 3 ? ' la-lang' : '';
+      return `<div class="la-zeichen${d === 0 ? ' la-jetzt' : ''}${lang}">${text}</div>`;
     }).join('');
   }
 
@@ -536,7 +540,18 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
     s.beendet = true;
     abbrechen();
   }
-  return stopp;
+  return {
+    aufraeumen: stopp,
+    tasten: {
+      weiter() { weiter('k', 1); },               // Leertaste: nächster Konsonant
+      aufdecken() { vormachen(); },               // Enter: vorsprechen (Punkt gleitet)
+      wahl(n) {                                   // 1 = linker, 2 = rechter Streifen weiter
+        if (n === 1) weiter('k', 1);
+        else if (n === 2) weiter('v', 1);
+        else return false;
+      },
+    },
+  };
 }
 
 function ladeCss() {

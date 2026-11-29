@@ -25,19 +25,21 @@
     import { leseEinstellungen, mitEinstellungen } from '../js/config.js';
     import { aktiviereSprechknoepfe } from '../js/audio.js';
     import { setzeSpielstand } from '../js/sterne.js';
+    import { modulRueckgabe, starteTastatur } from '../js/tastatur.js';
     import { starte } from '../js/module/leseapparat.js';
 
-    // Nicht dehnbare Laute zum Testen mit ?p=1, solange config.js das Feld noch nicht kennt
-    const einstellungen = leseEinstellungen();
-    if (!('plosive' in einstellungen)) einstellungen.plosive = new URLSearchParams(location.search).get('p') === '1';
+    const einstellungen = leseEinstellungen(); // p=1: auch nicht dehnbare Laute
     const zustand = {};
     setzeSpielstand(zustand);
 
     const app = document.getElementById('app');
     app.querySelector('.zurueck').href = mitEinstellungen('../index.html', einstellungen);
     aktiviereSprechknoepfe(app);
-    const stopp = starte(app.querySelector('.modul'), { einstellungen, zustand, zurueck: () => history.back() });
-    window.addEventListener('pagehide', () => stopp?.());
+    // gleiche Schnittstelle wie in app.js: { aufraeumen, tasten }, Digiboard-Tastatur wie in der App
+    const zurIndex = () => { location.href = app.querySelector('.zurueck').href; };
+    const { aufraeumen, tasten } = modulRueckgabe(starte(app.querySelector('.modul'), { einstellungen, zustand, zurueck: zurIndex }));
+    starteTastatur(() => tasten, { zurueck: () => { zurIndex(); return true; } });
+    window.addEventListener('pagehide', () => aufraeumen?.());
   </script>
 </body>
 </html>

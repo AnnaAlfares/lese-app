@@ -61,6 +61,7 @@
   opacity: 0.35;
 }
 .la-zeichen.la-jetzt { opacity: 1; }
+.la-zeichen.la-lang { font-size: calc(var(--A) * 0.15); }
 .la-vokal .la-zeichen { color: var(--vokal); }
 
 .la-krone {
