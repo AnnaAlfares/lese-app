@@ -92,7 +92,7 @@ const FANGRADIUS = 90;   // so weit (in SVG-Einheiten) darf der Finger neben der
 const SPRUNG = 0.25;     // so weit (Anteil eines Abschnitts) darf der Finger auf einmal vorrücken
 
 // WÖRTER: eine durchgehende Bahn, je Silbe ein Abschnitt (Entscheidung Anna).
-// Darf das Kind zwischen den Abschnitten kurz absetzen? OFFEN (Rückfrage an Anna):
+// Darf das Kind zwischen den Abschnitten kurz absetzen? Entscheidung Anna: ja (true).
 //   true  = ja, die Kugel bleibt stehen und das Kind macht dort weiter (wie bei der einzelnen Rutsche)
 //   false = nein, wer vor dem Ende absetzt, beginnt das Wort wieder vorn
 const ABSETZEN_ERLAUBT = true;
