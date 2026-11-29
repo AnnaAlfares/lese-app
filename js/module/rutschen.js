@@ -86,38 +86,71 @@ function zieheRunde(liste, n) {
 // ---------------------------------------------------------------------------
 const BREITE = 360, HOEHE = 470;
 const BAHN = 'M 80 150 C 80 300, 280 230, 280 340'; // von unter dem Konsonanten bis über den Vokal
-const VOKAL_AB = 0.55;   // ab hier (Anteil der Bahn) klingt der Vokal
-const PROBEN = 120;      // Punkte entlang der Bahn für die Fingerverfolgung
+const VOKAL_AB = 0.55;   // ab hier (Anteil des Abwärts-Stücks) klingt der Vokal
+const PROBEN = 120;      // Punkte je Abschnitt für die Fingerverfolgung
 const FANGRADIUS = 90;   // so weit (in SVG-Einheiten) darf der Finger neben der Bahn sein
-const SPRUNG = 0.25;     // so weit darf der Finger auf einmal vorrücken (gegen „Abkürzungen“)
+const SPRUNG = 0.25;     // so weit (Anteil eines Abschnitts) darf der Finger auf einmal vorrücken
 
-// Punkte entlang der Bahn für die kleinen, blassen Vokale der Vokal-Rutsche („ooo“)
+// WÖRTER: eine durchgehende Bahn, je Silbe ein Abschnitt (Entscheidung Anna).
+// Darf das Kind zwischen den Abschnitten kurz absetzen? OFFEN (Rückfrage an Anna):
+//   true  = ja, die Kugel bleibt stehen und das Kind macht dort weiter (wie bei der einzelnen Rutsche)
+//   false = nein, wer vor dem Ende absetzt, beginnt das Wort wieder vorn
+const ABSETZEN_ERLAUBT = true;
+
+// Punkte neben der Bahn für die kleinen, blassen Vokale der Vokal-Rutsche („ooo“)
 const HALTESPUR = [[150, 215], [200, 262], [250, 312]];
 
-const svgRutsche = (silbe, farbe) => {
-  const [k, v] = silbe.grapheme;
-  if (!v) {
-    // Vokal-Rutsche: oben der Vokal, die ganze Bahn lang klingt nur er; unten eine leere Landestelle
+// Wort-Bahn: Welle aus Abschnitten, Breite je Abschnitt 300; Konsonant auf dem Wellenberg, Vokal im Tal
+const ABSCHNITT = 300;
+const BERG = (i) => ({ x: i * ABSCHNITT + 70, y: 150 });
+const TAL = (i) => ({ x: i * ABSCHNITT + 210, y: 340 });
+const HALTESPUR_WORT = [[110, 150], [160, 215], [205, 285]]; // relativ zum Abschnitt, oberhalb der Bahn
+
+/** Ein Abschnitt (Silbe) als SVG-Gruppe; runter = Abwärts-Stück (für die Laut-Grenze), d = ganze Bahn. */
+function abschnittSvg({ i, silbe, farbe, runter, d, k, v, oben, unten, spur, landung, trenner }) {
+  return `
+    <g class="rutsch-abschnitt" style="--farbe:${farbe}">
+      <circle class="rutsch-leuchte rutsch-leuchte-k" cx="${oben.x}" cy="64" r="62"/>
+      ${v ? `<circle class="rutsch-leuchte rutsch-leuchte-v" cx="${unten.x}" cy="418" r="58"/>` : ''}
+      <path class="rutsch-bahn-grund" d="${d}"/>
+      <path class="rutsch-bahn-weg" d="${d}"/>
+      <path class="rutsch-messen" d="${runter}"/>
+      ${trenner ? `<line class="rutsch-trenner" x1="${oben.x}" y1="112" x2="${oben.x}" y2="188"/>` : ''}
+      ${!v ? spur.map(([x, y]) => `<text class="rutsch-haltespur" x="${x}" y="${y}">${k.text.toLowerCase()}</text>`).join('') : ''}
+      ${landung ? `<ellipse class="rutsch-landung" cx="${unten.x}" cy="400" rx="70" ry="22"/>` : ''}
+      <text class="rutsch-laut rutsch-laut-k" x="${oben.x}" y="96">${k.text}</text>
+      ${v ? `<text class="rutsch-laut rutsch-laut-v" x="${unten.x}" y="456">${v.text}</text>` : ''}
+    </g>`;
+}
+
+/** Bahn für eine Silbe (eine Rutsche, wie bisher) oder ein Wort (eine Welle mit Abschnitten). */
+const svgBahn = (silben, farbe) => {
+  if (silben.length === 1) {
+    const [k, v] = silben[0].grapheme;
     return `
-  <svg viewBox="0 0 ${BREITE} ${HOEHE}" class="rutsch-bild rutsch-nur-vokal" style="--farbe:${farbe}">
-    <circle class="rutsch-leuchte rutsch-leuchte-k" cx="80" cy="64" r="62"/>
-    <path class="rutsch-bahn-grund" d="${BAHN}"/>
-    <path class="rutsch-bahn-weg" d="${BAHN}"/>
-    ${HALTESPUR.map(([x, y]) => `<text class="rutsch-haltespur" x="${x}" y="${y}">${k.text.toLowerCase()}</text>`).join('')}
-    <ellipse class="rutsch-landung" cx="280" cy="400" rx="70" ry="22"/>
-    <text class="rutsch-laut rutsch-laut-k" x="80" y="96">${k.text}</text>
-    <circle class="rutsch-kugel" cx="80" cy="150" r="34"/>
+  <svg viewBox="0 0 ${BREITE} ${HOEHE}" class="rutsch-bild" style="--verh:${BREITE / HOEHE}">
+    ${abschnittSvg({ i: 0, farbe: farbe(0), runter: BAHN, d: BAHN, k, v, oben: { x: 80 }, unten: { x: 280 },
+      spur: HALTESPUR, landung: !v, trenner: false })}
+    <circle class="rutsch-kugel" cx="80" cy="150" r="34" style="stroke:${farbe(0)}"/>
   </svg>`;
   }
+  const n = silben.length;
+  const breite = (n - 1) * ABSCHNITT + 290;
+  const teile = silben.map((s, i) => {
+    const [k, v] = s.grapheme;
+    const b = BERG(i), t = TAL(i), nb = BERG(i + 1);
+    const runter = `M ${b.x} ${b.y} C ${b.x + 60} ${b.y}, ${t.x - 70} ${t.y}, ${t.x} ${t.y}`;
+    const weiter = i < n - 1
+      ? ` C ${t.x + 70} ${t.y}, ${nb.x - 60} ${nb.y}, ${nb.x} ${nb.y}` // wieder hinauf zur nächsten Silbe
+      : ` L ${t.x + 40} ${t.y}`;                                          // kurzer Auslauf am Wortende
+    const spur = HALTESPUR_WORT.map(([x, y]) => [i * ABSCHNITT + x, y]);
+    return abschnittSvg({ i, farbe: farbe(i), runter, d: runter + weiter, k, v, oben: b, unten: t,
+      spur, landung: false, trenner: i > 0 });
+  });
   return `
-  <svg viewBox="0 0 ${BREITE} ${HOEHE}" class="rutsch-bild" style="--farbe:${farbe}">
-    <circle class="rutsch-leuchte rutsch-leuchte-k" cx="80" cy="64" r="62"/>
-    <circle class="rutsch-leuchte rutsch-leuchte-v" cx="280" cy="405" r="62"/>
-    <path class="rutsch-bahn-grund" d="${BAHN}"/>
-    <path class="rutsch-bahn-weg" d="${BAHN}"/>
-    <text class="rutsch-laut rutsch-laut-k" x="80" y="96">${k.text}</text>
-    <text class="rutsch-laut rutsch-laut-v" x="280" y="442">${v.text}</text>
-    <circle class="rutsch-kugel" cx="80" cy="150" r="34"/>
+  <svg viewBox="0 0 ${breite} ${HOEHE}" class="rutsch-bild rutsch-wort" style="--verh:${breite / HOEHE}">
+    ${teile.join('')}
+    <circle class="rutsch-kugel" cx="${BERG(0).x}" cy="${BERG(0).y}" r="34" style="stroke:${farbe(0)}"/>
   </svg>`;
 };
 
@@ -135,12 +168,23 @@ const FERTIG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
   stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 L10 19 L20 6"/></svg>`;
 
 /** Kleines Symbol: eine bzw. zwei Rutschen (für die Auswahl Silben/Wörter). */
-const symbol = (anzahl, text) => `
-  <svg viewBox="0 0 ${anzahl * 120} 130" class="rutsch-symbol">
-    ${Array.from({ length: anzahl }, (_, i) => `
-      <path d="M ${i * 120 + 25} 30 C ${i * 120 + 25} 80, ${i * 120 + 95} 60, ${i * 120 + 95} 105"
-        fill="none" stroke="${i % 2 ? 'var(--silbe-rot)' : 'var(--silbe-blau)'}" stroke-width="16" stroke-linecap="round"/>`).join('')}
+/** Kleines Symbol: eine Rutsche (Silben) bzw. eine Wellenbahn aus zwei Abschnitten (Wörter). */
+const symbol = (anzahl, text) => {
+  const farbe = i => (i % 2 ? 'var(--silbe-rot)' : 'var(--silbe-blau)');
+  const teile = anzahl === 1
+    ? [`M 25 30 C 25 80, 95 60, 95 105`]
+    : Array.from({ length: anzahl }, (_, i) => {
+      const x = i * 100 + 20;
+      return `M ${x} 30 C ${x + 25} 30, ${x + 35} 105, ${x + 50} 105`
+        + (i < anzahl - 1 ? ` C ${x + 65} 105, ${x + 75} 30, ${x + 100} 30` : ` L ${x + 70} 105`);
+    });
+  const breite = anzahl === 1 ? 120 : anzahl * 100 + 10;
+  return `
+  <svg viewBox="0 0 ${breite} 130" class="rutsch-symbol">
+    ${teile.map((d, i) => `<path d="${d}" fill="none" stroke="${farbe(i)}" stroke-width="16"
+      stroke-linecap="${anzahl === 1 ? 'round' : 'butt'}"/>`).join('')}
   </svg><span class="rutsch-symbol-text">${text}</span>`;
+};
 
 // ---------------------------------------------------------------------------
 // Modul
@@ -209,10 +253,10 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
       // Fortschritt der Runde als Punkte (keine Sterne – Sterne gibt es nur für die Stufe, siehe sterne.js)
       const punkte = aufgaben.map((_, i) => `<span class="rutsch-punkt${i < nr ? ' rutsch-voll' : ''}"></span>`).join('');
       wurzel.innerHTML = `
-        <div class="rutsch-modul${erstVorsprechen ? '' : ' rutsch-nach'}" style="--anzahl:${n}">
+        <div class="rutsch-modul${erstVorsprechen ? '' : ' rutsch-nach'}">
           <div class="rutsch-leiste"><div class="rutsch-punkte">${punkte}</div></div>
           <div class="rutsch-bahnen">
-            ${aufgabe.silben.map((s, i) => `<div class="rutsch-feld${i === 0 ? ' rutsch-dran' : ''}">${svgRutsche(s, farbe(i))}</div>`).join('')}
+            <div class="rutsch-feld rutsch-dran">${svgBahn(aufgabe.silben, farbe)}</div>
           </div>
           <div class="rutsch-ergebnis">
             <button class="rutsch-nochmal" aria-label="Noch einmal rutschen">${NOCHMAL}</button>
@@ -254,22 +298,20 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
         },
       };
 
-      const rutschen = [...el.querySelectorAll('.rutsch-feld')];
+      const feld = el.querySelector('.rutsch-feld');
       const mitLaut = erstVorsprechen || LAUT_BEIM_RUTSCHEN_NACH;
-      const steuerungen = rutschen.map((r, i) => macheRutschbar(r, aufgabe.silben[i], () => fertig(i), { mitLaut }));
-      aufraeumen = () => steuerungen.forEach(s => s.abbrechen());
+      const steuerung = macheRutschbar(feld, aufgabe.silben, fertig, { mitLaut, farben: aufgabe.silben.map((_, i) => farbe(i)) });
+      aufraeumen = () => steuerung.abbrechen();
 
       // gilt diese Aufgabe noch? (Kind hat inzwischen „nochmal“ getippt oder das Modul verlassen)
       const nochAktuell = () => !beendet && el.isConnected;
       const istHaelfte = () => LOB_ZUR_HAELFTE && aufgaben.length >= LOB_AB_AUFGABEN
         && nr + 1 === Math.ceil(aufgaben.length / 2);
 
-      async function fertig(i) {
-        rutschen[i].classList.replace('rutsch-dran', 'rutsch-gerutscht');
-        if (erstVorsprechen) await sprichSilbe(aufgabe.silben[i].text);
-        if (!nochAktuell()) return;
-        if (i + 1 < n) { rutschen[i + 1].classList.add('rutsch-dran'); return; }
-        if (erstVorsprechen && n > 1) await sprichWort(aufgabe.text);
+      async function fertig() {
+        feld.classList.replace('rutsch-dran', 'rutsch-gerutscht');
+        // Silbe bzw. ganzes Wort erst am Ende der Bahn vorsprechen (im Modus 'nach' erst beim Aufdecken)
+        if (erstVorsprechen) await sprichAufgabe();
         if (!nochAktuell()) return;
         // Jetzt liest das Kind selbst: Silbe/Wort groß zeigen, dann „weiter“
         el.classList.add('rutsch-geschafft');
@@ -326,55 +368,87 @@ export function starte(wurzel, { einstellungen, zustand, zurueck } = {}) {
 // ---------------------------------------------------------------------------
 // Fingerverfolgung entlang der Bahn und gehaltener Laut
 // ---------------------------------------------------------------------------
-function macheRutschbar(rutsche, silbe, beiFertig, { mitLaut = true } = {}) {
+function macheRutschbar(rutsche, silben, beiFertig, { mitLaut = true, farben = [] } = {}) {
   const svg = rutsche.querySelector('svg');
-  const weg = svg.querySelector('.rutsch-bahn-weg');
   const kugel = svg.querySelector('.rutsch-kugel');
-  const laenge = weg.getTotalLength();
-  const punkte = Array.from({ length: PROBEN + 1 }, (_, i) => weg.getPointAtLength(laenge * i / PROBEN));
-  // oben: Konsonant (bzw. Vokal bei der Vokal-Rutsche), unten: Vokal (bzw. nichts)
-  const [oben, unten = null] = silbe.grapheme.map(g => g.id);
+  // je Abschnitt: Bahn, Länge, Laute (oben/unten), ab welchem Anteil der Vokal klingt
+  const abschnitte = [...svg.querySelectorAll('.rutsch-abschnitt')].map((g, i) => {
+    const weg = g.querySelector('.rutsch-bahn-weg');
+    const laenge = weg.getTotalLength();
+    const runter = g.querySelector('.rutsch-messen').getTotalLength();
+    // Wort-Bahn: blasse Vokal-Spur („ooo“) seitlich neben das Abwärts-Stück setzen (nicht auf die Bahn)
+    if (svg.classList.contains('rutsch-wort')) {
+      const messen = g.querySelector('.rutsch-messen');
+      const spur = [...g.querySelectorAll('.rutsch-haltespur')];
+      spur.forEach((text, k) => {
+        const l = runter * (k + 1) / (spur.length + 1);
+        const p = messen.getPointAtLength(l), q = messen.getPointAtLength(Math.min(runter, l + 1));
+        const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+        // Normale nach rechts oben, 62 Einheiten Abstand; +15 gleicht die Grundlinie der Schrift aus
+        text.setAttribute('x', p.x + (dy / len) * 62);
+        text.setAttribute('y', p.y - (dx / len) * 62 + 15);
+      });
+    }
+    const [oben, unten = null] = silben[i].grapheme.map(x => x.id);
+    weg.style.strokeDasharray = `${laenge}`;
+    return { g, weg, laenge, oben, unten, vokalAb: (runter * VOKAL_AB) / laenge };
+  });
+  const n = abschnitte.length;
+  const ENDE = n * PROBEN;
+  // Punkte entlang der ganzen Bahn: Index 0 … ENDE (Abschnitt a, Anteil t darin)
+  const punkte = Array.from({ length: ENDE + 1 }, (_, idx) => {
+    const a = Math.min(n - 1, Math.floor(idx / PROBEN));
+    const t = (idx - a * PROBEN) / PROBEN;
+    const p = abschnitte[a].weg.getPointAtLength(abschnitte[a].laenge * t);
+    return { x: p.x, y: p.y, a, t };
+  });
 
-  let anteil = 0;          // wie weit die Kugel ist (0 … 1)
+  let stelle = 0;          // Index der Kugel auf der Bahn
   let finger = null;       // pointerId des rutschenden Fingers
-  let klang = null;        // { id, halt } – der gerade gehaltene Laut
+  let klang = null;        // { id, a, halt } – der gerade gehaltene Laut
   let fertig = false;
   let stillZeit = null;    // Zeitgeber: verstummen, wenn der Finger stillhält
 
-  weg.style.strokeDasharray = `${laenge}`;
   const zeichne = () => {
-    const p = punkte[Math.round(anteil * PROBEN)];
+    const p = punkte[stelle];
     kugel.setAttribute('cx', p.x);
     kugel.setAttribute('cy', p.y);
-    weg.style.strokeDashoffset = `${laenge * (1 - anteil)}`;
+    if (farben[p.a]) kugel.style.stroke = farben[p.a];
+    abschnitte.forEach((ab, a) => {
+      const voll = Math.min(1, Math.max(0, (stelle - a * PROBEN) / PROBEN));
+      ab.weg.style.strokeDashoffset = `${ab.laenge * (1 - voll)}`;
+    });
   };
   zeichne();
 
-  const lautHier = () => (anteil < VOKAL_AB || unten === null ? oben : unten);
-  function klinge(id) {
-    if (klang?.id === id) return;
+  const lautHier = () => {
+    const { a, t } = punkte[stelle];
+    const ab = abschnitte[a];
+    return { a, id: (t < ab.vokalAb || ab.unten === null) ? ab.oben : ab.unten };
+  };
+  function klinge(was) {
+    if (klang && was && klang.a === was.a && klang.id === was.id) return;
     klang?.halt.stop();
     // ohne Laut (Modus 'nach', falls so eingestellt): nur das Leuchten, kein Ton
-    klang = id ? { id, halt: mitLaut ? halteLaut(id, { schleife: !ZWIELAUTE.has(id) }) : { stop() {} } } : null;
-    svg.classList.toggle('rutsch-klingt-k', id !== null && id === oben);
-    svg.classList.toggle('rutsch-klingt-v', id !== null && id === unten);
+    klang = was ? { ...was, halt: mitLaut ? halteLaut(was.id, { schleife: !ZWIELAUTE.has(was.id) }) : { stop() {} } } : null;
+    abschnitte.forEach((ab, a) => {
+      ab.g.classList.toggle('rutsch-klingt-k', !!was && was.a === a && was.id === ab.oben);
+      ab.g.classList.toggle('rutsch-klingt-v', !!was && was.a === a && was.id === ab.unten);
+    });
   }
 
-  const imSvg = e => {
-    const m = svg.getScreenCTM().inverse();
-    return new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
-  };
+  const imSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   // nächster Punkt auf der Bahn – nur ab der aktuellen Stelle ein Stück nach vorn
   function rutsche_zu(e) {
     const q = imSvg(e);
-    const von = Math.round(anteil * PROBEN), bis = Math.min(PROBEN, Math.round((anteil + SPRUNG) * PROBEN));
+    const bis = Math.min(ENDE, stelle + Math.round(SPRUNG * PROBEN));
     let best = -1, abstand = Infinity;
-    for (let i = Math.max(0, von - 4); i <= bis; i++) {
+    for (let i = Math.max(0, stelle - 4); i <= bis; i++) {
       const d = Math.hypot(punkte[i].x - q.x, punkte[i].y - q.y);
       if (d < abstand) { abstand = d; best = i; }
     }
     if (abstand > FANGRADIUS) return false;
-    anteil = Math.max(anteil, best / PROBEN);
+    stelle = Math.max(stelle, best);
     return true;
   }
 
@@ -390,12 +464,14 @@ function macheRutschbar(rutsche, silbe, beiFertig, { mitLaut = true } = {}) {
   }
   function bewege(e) {
     if (e.pointerId !== finger) return;
-    const vorher = anteil;
+    const vorher = stelle;
     rutsche_zu(e);
-    if (anteil === vorher) return; // Finger bewegt sich nicht vorwärts → zählt als Stillhalten
+    if (stelle === vorher) return; // Finger bewegt sich nicht vorwärts → zählt als Stillhalten
+    if (stelle >= ENDE - Math.round(0.03 * PROBEN)) {
+      stelle = ENDE; zeichne(); ende(); fertig = true; svg.classList.add('rutsch-gerutscht'); beiFertig(); return;
+    }
     zeichne();
-    if (anteil >= 0.97) { anteil = 1; zeichne(); ende(); fertig = true; svg.classList.add('rutsch-gerutscht'); beiFertig(); return; }
-    klinge(lautHier());
+    klinge(lautHier()); // der Übergang zur nächsten Silbe passiert in der Bewegung
     clearTimeout(stillZeit);
     stillZeit = setTimeout(() => klinge(null), STILL_MS);
   }
@@ -405,6 +481,8 @@ function macheRutschbar(rutsche, silbe, beiFertig, { mitLaut = true } = {}) {
     clearTimeout(stillZeit);
     svg.classList.remove('rutsch-aktiv');
     klinge(null);
+    // Wort-Bahn ohne Absetzen: wer vor dem Ende loslässt, beginnt wieder vorn
+    if (e && !fertig && n > 1 && !ABSETZEN_ERLAUBT) { stelle = 0; zeichne(); }
   }
 
   svg.addEventListener('pointerdown', los);
