@@ -7,7 +7,9 @@
 // Zwei Abläufe (Hilfe abbaubar, CLAUDE.md Regel 5). Die LEHRKRAFT entscheidet (Entscheidung Anna),
 // über einstellungen.vorlesen (URL-Parameter v):
 //   'vor'  – erst vormachen (Punkt gleitet, Laute gedehnt, Silbe), dann liest das Kind selbst (Standard)
-//   'nach' – das Kind zieht den Punkt selbst und liest, die App spricht danach die Silbe zur Kontrolle
+//   'nach' – das Kind zieht den Punkt selbst und liest; danach macht die App zur Kontrolle vor
+//            (Punkt gleitet, Laute gedehnt, Silbe). Lautsprecher-Knopf und Enter wirken erst danach.
+// Konsonant mit Großbuchstaben („Ma“): Schalter der Lehrkraft einstellungen.grossAnfang (URL gk=1).
 //
 // Links stehen nur Dehnlaute; nicht dehnbare Laute erst, wenn die Lehrkraft sie zuschaltet
 // (einstellungen.plosive, URL-Parameter p=1).
@@ -18,7 +20,7 @@
 // Schnittstelle (gemeinsam für alle Module, Lader in app.js):
 //   starte(behaelter, { einstellungen, zustand, zurueck }) → { aufraeumen, tasten }
 //   Kopfzeile mit Zurück-Pfeil und Modulname baut app.js; aufraeumen() beim Verlassen.
-//   Digiboard-Tastatur (js/tastatur.js): Leertaste = nächster Konsonant, Enter = vorsprechen,
+//   Digiboard-Tastatur (js/tastatur.js): Leertaste = nächster Konsonant, Enter = vorsprechen (wie der Knopf),
 //   1 = linker Streifen weiter, 2 = rechter Streifen weiter.
 
 import { BUCHSTABEN, GEWICHT_NEUER_BUCHSTABE } from '../config.js';
@@ -181,7 +183,6 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
       <button class="lautsprecher la-anleitung" data-sprich-ansage="leseapparat-anleitung"
         aria-label="Anleitung anhören">?</button>
       <button class="la-hoeren" aria-label="Vorlesen">${LAUTSPRECHER}</button>
-      <button class="la-gross" aria-pressed="false" aria-label="Großbuchstabe am Anfang">Aa</button>
       <div class="la-fortschritt" aria-label="Fortschritt"></div>
     </div>`;
   behaelter.replaceChildren(apparat);
@@ -192,7 +193,7 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
   const punkt = apparat.querySelector('.la-punkt');
   const spur = apparat.querySelector('.la-spur');
   const silbeText = apparat.querySelector('.la-silbe');
-  const grossKnopf = apparat.querySelector('.la-gross');
+  const hoerenKnopf = apparat.querySelector('.la-hoeren');
   const fortschritt = apparat.querySelector('.la-fortschritt');
 
   // Runde für die Sterne (zählt still in zustand, Zusammenfassung am Rundenende)
@@ -205,7 +206,7 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
       v: { liste: baueStreifen(vokale, neu.id), i: 0, fenster: fensterV },
     },
     modus: einstellungen.vorlesen === 'nach' ? 'lesen' : 'hoeren', // fest für die ganze Übung
-    gross: false,
+    gross: einstellungen.grossAnfang === true, // Lehrkraft: Konsonant groß („Ma“)
     t: 0,               // Position des Punkts auf dem Bogen (0 … 1)
     vorgemacht: false,  // wurde die aktuelle Silbe schon vorgesprochen/gezeigt?
     gezaehlt: false,    // hat das Kind die aktuelle Silbe schon selbst gelesen?
@@ -300,30 +301,49 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
   }
 
   /** Vormachen: Punkt gleitet, Konsonant gedehnt, Vokal gedehnt, dann die Silbe. */
-  async function vormachen() {
-    abbrechen();
-    const token = s.token;
+  /** Darf jetzt vorgesprochen werden? Bei 'nach' erst, wenn das Kind den Punkt selbst gezogen hat. */
+  const darfVorsprechen = () => s.modus === 'hoeren' || s.gezaehlt;
+
+  /** Lautsprecher-Knopf nur zeigen, wenn Vorsprechen erlaubt ist (Platz bleibt frei, nichts springt). */
+  function zeichneHoeren() {
+    hoerenKnopf.classList.toggle('la-gesperrt', !darfVorsprechen());
+  }
+
+  /**
+   * Vorsprechen: Punkt gleitet, Konsonant gedehnt, Vokal gedehnt, dann die Silbe.
+   * @returns {Promise<boolean>} true, wenn nicht unterbrochen
+   */
+  async function spieleVor(token) {
     const k = aktuell('k'), v = aktuell('v');
     apparat.classList.add('la-spricht');
     setzePunkt(0);
     zeichneSilbe(false);
     await warte(150);
-    if (token !== s.token) return;
+    if (token !== s.token) return false;
 
     const dauerK = (k.typ === 'dauerlaut' ? DAUER.dehnbar : DAUER.kurz) / tempo;
     await Promise.all([sprichLaut(k.id), bewege(0, 0.5, dauerK, token)]);
-    if (token !== s.token) return;
+    if (token !== s.token) return false;
     await Promise.all([sprichLaut(v.id), bewege(0.5, 1, DAUER.vokal / tempo, token)]);
-    if (token !== s.token) return;
+    if (token !== s.token) return false;
 
     markiere(null);
     zeichneSilbe(true);
     await warte(200);
-    if (token !== s.token) return;
+    if (token !== s.token) return false;
     await sprichSilbe(k.id + v.id);
-    if (token !== s.token) return;
+    if (token !== s.token) return false;
     s.vorgemacht = true;
     apparat.classList.remove('la-spricht');
+    return true;
+  }
+
+  /** Vormachen (Knopf, Enter, Antippen des Punkts, automatisch bei 'vor'), danach liest das Kind selbst. */
+  async function vormachen() {
+    if (!darfVorsprechen()) return;
+    abbrechen();
+    const token = s.token;
+    if (!await spieleVor(token)) return;
 
     // Jetzt liest das Kind selbst: Punkt zurück an den Anfang und winken
     await warte(500);
@@ -340,6 +360,7 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
     apparat.classList.remove('la-spricht');
     s.vorgemacht = false;
     s.gezaehlt = false;
+    zeichneHoeren();
     setzePunkt(0);
     zeichneSilbe(false);
     if (s.modus === 'hoeren' && sofortVormachen) {
@@ -372,9 +393,13 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
       }
       zeichneFortschritt();
     }
-    // Kontrolle bzw. Bestätigung: die Silbe einmal hören, danach Lob bzw. Zusammenfassung
-    await sprichSilbe(silbe());
-    if (token !== s.token) {
+    zeichneHoeren(); // bei 'nach' jetzt freigegeben
+    // Kontrolle: bei 'nach' das volle Vormachen, bei 'vor' nur die Silbe (wurde schon vorgemacht);
+    // danach Lob bzw. Zusammenfassung
+    let fertig;
+    if (s.modus === 'lesen') fertig = await spieleVor(token);
+    else { await sprichSilbe(silbe()); fertig = token === s.token; }
+    if (!fertig) {
       // Das Kind hat schon weitergemacht: nichts sprechen (Vormachen/Lesen nicht unterbrechen).
       // Halbzeit-Lob nur still zeigen; die Zusammenfassung kommt im nächsten ruhigen Moment.
       if (halbzeit) lobe(behaelter, { ansage: false });
@@ -494,12 +519,10 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
     const pfeil = e.target.closest('.la-pfeil');
     if (pfeil) { weiter(pfeil.dataset.seite, Number(pfeil.dataset.richtung)); return; }
     if (e.target.closest('.la-hoeren')) { vormachen(); return; }
-    if (e.target.closest('.la-silbe')) { abbrechen(); sprichSilbe(silbe()); return; }
-    if (e.target.closest('.la-gross')) {
-      s.gross = !s.gross;
-      grossKnopf.setAttribute('aria-pressed', String(s.gross));
-      zeichneBand('k');
-      zeichneSilbe(silbeText.classList.contains('la-sichtbar'));
+    if (e.target.closest('.la-silbe')) {
+      // unsichtbare Silbe nicht verraten (bei 'nach' vor dem eigenen Lesen)
+      if (silbeText.classList.contains('la-sichtbar')) { abbrechen(); sprichSilbe(silbe()); }
+      return;
     }
   });
 
@@ -524,7 +547,7 @@ export function starte(behaelter, { einstellungen, zustand } = {}) {
     aufraeumen: stopp,
     tasten: {
       weiter() { weiter('k', 1); },               // Leertaste: nächster Konsonant
-      aufdecken() { vormachen(); },               // Enter: vorsprechen (Punkt gleitet)
+      aufdecken() { vormachen(); },               // Enter: vorsprechen (bei 'nach' erst nach dem eigenen Lesen)
       wahl(n) {                                   // 1 = linker, 2 = rechter Streifen weiter
         if (n === 1) weiter('k', 1);
         else if (n === 2) weiter('v', 1);

@@ -51,6 +51,9 @@ $('zeitmodus').addEventListener('click', () => { e.zeitmodus = !e.zeitmodus; akt
 // Plosive im Leseapparat
 $('plosive').addEventListener('click', () => { e.plosive = !e.plosive; aktualisiere(); });
 
+// Großbuchstabe am Silbenanfang im Leseapparat
+$('gross-anfang').addEventListener('click', () => { e.grossAnfang = !e.grossAnfang; aktualisiere(); });
+
 // Wörter mit ie
 $('ie').addEventListener('click', () => { e.ieErlaubt = !e.ieErlaubt; aktualisiere(); });
 
@@ -108,6 +111,7 @@ function aktualisiere() {
   }
   $('zeitmodus').setAttribute('aria-pressed', e.zeitmodus);
   $('plosive').setAttribute('aria-pressed', e.plosive);
+  $('gross-anfang').setAttribute('aria-pressed', e.grossAnfang);
   $('ie').setAttribute('aria-pressed', e.ieErlaubt);
   $('teppich-mischen').setAttribute('aria-pressed', e.teppichNeuMischen);
   for (const knopf of $('vorlesen').children) knopf.setAttribute('aria-pressed', knopf.dataset.vorlesen === e.vorlesen);

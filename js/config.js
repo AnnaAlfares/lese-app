@@ -125,12 +125,14 @@ export const STUFEN = Object.freeze([
 // ---------------------------------------------------------------------------
 // Einstellungen der Lehrkraft – nur als URL-Parameter
 // ---------------------------------------------------------------------------
-// Beispiel: index.html?b=12&h=bfi&z=1&t=80&p=0&ie=0&tm=0&v=vor&s=andika
+// Beispiel: index.html?b=12&h=bfi&z=1&t=80&p=0&gk=0&ie=0&tm=0&v=vor&s=andika
 //   b  Buchstabenstand (1–41): so viele Grapheme der Reihenfolge sind eingeführt
 //   h  Hilfen als Kürzel (siehe HILFEN), „0“ = keine Hilfen
 //   z  Zeitmodus 1 = an, 0 = aus (Standard: aus – die Lehrkraft schaltet ihn ein)
 //   t  Sprechtempo in Prozent (50–150)
 //   p  Plosive (t, k, p …) im Leseapparat: 1 = ja, 0 = nein (Standard: nein, nur dehnbare Laute)
+//   gk Leseapparat: Konsonant mit Großbuchstaben („Ma“ statt „ma“, Feld `grossAnfang`):
+//      1 = ja, 0 = nein (Standard: nein, alles klein)
 //   ie Wörter und Silben mit ie erlauben: 1 = ja, 0 = nein (Standard: nein; wirkt erst ab Stand 25)
 //   tm Silbenteppich bei jedem Durchgang neu mischen: 1 = ja, 0 = nein (Standard: nein – „Noch einmal“
 //      zeigt denselben Teppich, Rekord je Teppich; ja = auch „Noch einmal“ mischt neu, Rekord je Buchstabenstand)
@@ -164,6 +166,7 @@ export const STANDARD = Object.freeze({
   zeitmodus: false,                            // Lehrkraft schaltet ein
   tempo: 80,
   plosive: false,                              // Leseapparat: nur dehnbare Laute
+  grossAnfang: false,                          // Leseapparat: Konsonant klein („ma“)
   ieErlaubt: false,                            // Silben/Wörter mit ie aussortiert
   teppichNeuMischen: false,                    // Silbenteppich: „Noch einmal“ = derselbe Teppich
   vorlesen: 'vor',                             // Rutschen/Leseapparat: erst vorsprechen, dann lesen
@@ -183,6 +186,7 @@ export function leseEinstellungen(query = globalThis.location?.search ?? '') {
     zeitmodus: p.has('z') ? p.get('z') !== '0' : STANDARD.zeitmodus,
     tempo: begrenze(parseInt(p.get('t'), 10), 50, 150, STANDARD.tempo),
     plosive: p.has('p') ? p.get('p') === '1' : STANDARD.plosive,
+    grossAnfang: p.has('gk') ? p.get('gk') === '1' : STANDARD.grossAnfang,
     ieErlaubt: p.has('ie') ? p.get('ie') === '1' : STANDARD.ieErlaubt,
     teppichNeuMischen: p.has('tm') ? p.get('tm') === '1' : STANDARD.teppichNeuMischen,
     vorlesen: ausListe(p.get('v'), VORLESEN, STANDARD.vorlesen),
@@ -200,6 +204,7 @@ export function leseEinstellungen(query = globalThis.location?.search ?? '') {
 export function einstellungenAlsParameter(e) {
   const h = HILFEN.filter(hilfe => e.hilfen[hilfe.id]).map(hilfe => hilfe.kuerzel).join('') || '0';
   return new URLSearchParams({ b: e.stand, h, z: e.zeitmodus ? 1 : 0, t: e.tempo, p: e.plosive ? 1 : 0,
+    gk: e.grossAnfang ? 1 : 0,
     ie: e.ieErlaubt ? 1 : 0, tm: e.teppichNeuMischen ? 1 : 0, v: e.vorlesen, s: e.schrift })
     .toString();
 }
