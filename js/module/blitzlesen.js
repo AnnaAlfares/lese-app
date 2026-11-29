@@ -53,6 +53,18 @@ const punkt = (voll = false) => `<span class="blitz-punkt${voll ? ' blitz-voll' 
 const punkte = (n, voll) => Array.from({ length: n }, (_, i) => punkt(i < voll)).join('');
 const sekunden = ms => `${(ms / 1000).toLocaleString('de-DE')} s`;
 
+/** Verkleinert die Schrift von `el` in 4-px-Schritten, bis es in `rahmen` passt (nie unter 40 px). */
+function passeEin(el, rahmen, anteil = 0.86) {
+  el.style.fontSize = '';
+  const platz = rahmen.clientWidth * anteil;
+  let groesse = parseFloat(getComputedStyle(el).fontSize);
+  // offsetWidth = Breite ohne Animation (die Karten erscheinen kurz verkleinert)
+  while (el.offsetWidth > platz && groesse > 40) {
+    groesse -= 4;
+    el.style.fontSize = `${groesse}px`;
+  }
+}
+
 // Eigene CSS-Datei des Moduls (einmal einbinden; hält app.css frei von Modul-Regeln)
 function ladeCss() {
   const href = new URL('../../css/blitzlesen.css', import.meta.url).href;
@@ -257,7 +269,7 @@ export function starte(behaelter, { einstellungen: e, zustand, zurueck }) {
     r.phase = 'wahl';
     feld.className = 'blitz-feld blitz-leer';
     feld.innerHTML = '<span class="blitz-fragezeichen">?</span>';
-    karten.className = `blitz-karten ${aufgabe.art}`;
+    karten.className = `blitz-karten blitz-art-${aufgabe.art}`;
     karten.innerHTML = auswahl(aufgabe, material).map(w => aufgabe.art === 'bild'
       ? `<div class="blitz-karte" data-wort="${w}" role="button" tabindex="0">
            ${bildHtml(w, 'blitz-bild')}
@@ -265,6 +277,8 @@ export function starte(behaelter, { einstellungen: e, zustand, zurueck }) {
          </div>`
       : `<div class="blitz-karte" data-wort="${w}" role="button" tabindex="0"><span class="blitz-wahlwort">${w}</span></div>`
     ).join('');
+    // Wortkarten: Schrift verkleinern, falls ein Wort in der gewählten Schrift (z. B. Grundschrift) nicht passt
+    for (const wort of karten.querySelectorAll('.blitz-wahlwort')) passeEin(wort, wort.parentElement);
     // Frage nur beim ersten Mal ansagen (sonst wird es lästig)
     if (!r.angesagt.has(aufgabe.art)) {
       r.angesagt.add(aufgabe.art);
@@ -389,13 +403,37 @@ export function starte(behaelter, { einstellungen: e, zustand, zurueck }) {
 
   zeigeStart();
 
+  // Digiboard-Tastatur (js/tastatur.js, zentral in app.js):
+  //   Leertaste  Startbildschirm: Runde ohne Zeit starten; Endbildschirm: dieselbe Runde nochmal
+  //   1 / 2 / 3  während der Auswahl: Karte 1, 2 oder 3 (von links) wählen
+  //   Enter      nicht belegt (das Wort soll nicht noch einmal aufblitzen)
+  // false = Taste in diesem Moment nicht benutzt.
+  const tasten = {
+    weiter() {
+      if (r) return false; // während einer Runde nicht (sonst überspringt die Lehrkraft aus Versehen)
+      const knopf = behaelter.querySelector('.blitz-ende .blitz-nochmal')
+        ?? behaelter.querySelector('.blitz-start [data-modus="runde"]');
+      if (!knopf) return false;
+      starteRunde(knopf.dataset.modus);
+    },
+    wahl(n) {
+      if (!r || r.phase !== 'wahl' || n > 3) return false;
+      const karte = behaelter.querySelectorAll('.blitz-karte')[n - 1];
+      if (!karte) return false;
+      waehleAntwort(karte);
+    },
+  };
+
   // Aufräumen beim Verlassen des Moduls
-  return () => {
-    stopAlles();
-    behaelter.removeEventListener('click', klick);
-    behaelter.removeEventListener('keydown', taste);
+  return {
+    aufraeumen() {
+      stopAlles();
+      behaelter.removeEventListener('click', klick);
+      behaelter.removeEventListener('keydown', taste);
+    },
+    tasten,
   };
 }
 
 // Für die Testseite
-export const _intern = { baueVorrat, auswahl, rundenListe };
+export const _intern = { baueVorrat, auswahl, rundenListe, passeEin };
