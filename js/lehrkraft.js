@@ -1,7 +1,7 @@
 // Lehrkraft-Bereich: Einstellungen wählen und als Link weitergeben.
 // Der Zustand steht nur in der Adresse dieser Seite (history.replaceState) – kein Speichern.
 
-import { BUCHSTABEN, HILFEN, SCHRIFTEN, leseEinstellungen, einstellungenAlsParameter, position, wendeSchriftAn }
+import { BUCHSTABEN, HILFEN, SCHRIFTEN, STUFEN, dateiStamm, leseEinstellungen, einstellungenAlsParameter, position, wendeSchriftAn }
   from './config.js';
 import { pruefePasswort } from './passwort.js';
 import { lesbareWoerter, lesbareSilben, sichtwoerter } from './woerter.js';
@@ -36,6 +36,23 @@ $('buchstaben').addEventListener('click', ev => {
   aktualisiere();
 });
 
+// Module an/aus, nach Stufe gruppiert (Häkchen = an)
+$('module').innerHTML = STUFEN.map(st => `
+  <div class="lk-module-stufe">
+    <span class="lk-module-titel">${st.nr} · ${st.titel}</span>
+    <div class="schalter">${st.module.map(m => `<button data-modul-aus="${dateiStamm(m)}">${m}</button>`).join('')}</div>
+  </div>`).join('');
+$('module').addEventListener('click', ev => {
+  const knopf = ev.target.closest('[data-modul-aus]');
+  if (!knopf) return;
+  const stamm = knopf.dataset.modulAus;
+  const aus = new Set(e.modulAus);
+  if (aus.has(stamm)) aus.delete(stamm); else aus.add(stamm);
+  // Reihenfolge wie in der Lernleiter, damit der Link immer gleich aussieht
+  e.modulAus = STUFEN.flatMap(st => st.module).map(dateiStamm).filter(x => aus.has(x));
+  aktualisiere();
+});
+
 // Hilfen
 $('hilfen').innerHTML = HILFEN.map(h => `<button data-hilfe="${h.id}">${h.titel}</button>`).join('');
 $('hilfen').addEventListener('click', ev => {
@@ -50,6 +67,9 @@ $('zeitmodus').addEventListener('click', () => { e.zeitmodus = !e.zeitmodus; akt
 
 // Plosive im Leseapparat
 $('plosive').addEventListener('click', () => { e.plosive = !e.plosive; aktualisiere(); });
+
+// Großbuchstabe am Silbenanfang im Leseapparat
+$('gross-anfang').addEventListener('click', () => { e.grossAnfang = !e.grossAnfang; aktualisiere(); });
 
 // Wörter mit ie
 $('ie').addEventListener('click', () => { e.ieErlaubt = !e.ieErlaubt; aktualisiere(); });
@@ -111,11 +131,15 @@ function aktualisiere() {
     knopf.classList.toggle('eingefuehrt', s <= n);
     knopf.classList.toggle('neuester', s === n);
   }
+  for (const knopf of $('module').querySelectorAll('[data-modul-aus]')) {
+    knopf.setAttribute('aria-pressed', !e.modulAus.includes(knopf.dataset.modulAus));
+  }
   for (const knopf of $('hilfen').children) {
     knopf.setAttribute('aria-pressed', e.hilfen[knopf.dataset.hilfe]);
   }
   $('zeitmodus').setAttribute('aria-pressed', e.zeitmodus);
   $('plosive').setAttribute('aria-pressed', e.plosive);
+  $('gross-anfang').setAttribute('aria-pressed', e.grossAnfang);
   $('ie').setAttribute('aria-pressed', e.ieErlaubt);
   $('teppich-mischen').setAttribute('aria-pressed', e.teppichNeuMischen);
   for (const knopf of $('vorlesen').children) knopf.setAttribute('aria-pressed', knopf.dataset.vorlesen === e.vorlesen);

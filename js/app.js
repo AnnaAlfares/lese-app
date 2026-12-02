@@ -1,10 +1,10 @@
 // Lese-App – Navigation und Zustand im Arbeitsspeicher.
 // Kein localStorage, keine Cookies: Der Spielstand lebt nur, solange die Seite offen ist.
 
-import { STUFEN, leseEinstellungen } from './config.js';
+import { STUFEN, leseEinstellungen, modulAn } from './config.js';
 import { aktiviereSprechknoepfe, sprichAnsage } from './audio.js';
 import { modulAnsage, dateiStamm } from './aufnahmen.js';
-import { zeigeCodeEingabe, zeigeAbschluss, sterneHtml } from './codeeingabe.js';
+import { zeigeCodeEingabe, zeigeAbschluss, sterneHtml, LAUTSPRECHER } from './codeeingabe.js';
 import { setzeSpielstand } from './sterne.js';
 import { modulRueckgabe, starteTastatur } from './tastatur.js';
 
@@ -67,13 +67,20 @@ function zeigeStart() {
 
 function zeigeStufe(nr) {
   const stufe = STUFEN[nr - 1];
+  // Von der Lehrkraft ausgeschaltete Module (aus=…) erscheinen gar nicht
+  const module = stufe.module.filter(m => modulAn(einstellungen, m));
   app.innerHTML = `
     <div class="kopf">
       <button class="zurueck" aria-label="Zurück">${PFEIL_ZURUECK}</button>
       <h1>${stufe.nr} · ${stufe.titel}</h1>
     </div>
+    ${module.length ? '' : `
+      <div class="stufe-leer">
+        <button class="lautsprecher stufe-leer-ton" data-sprich-ansage="stufe-leer" aria-label="Anhören">${LAUTSPRECHER}</button>
+        <p class="stufe-leer-text">Hier gibt es gerade nichts zu üben.</p>
+      </div>`}
     <div class="kacheln">
-      ${stufe.module.map(m => `
+      ${module.map(m => `
         <button class="kachel aus" style="background:${stufe.farbe}" data-sprich-ansage="${modulAnsage(m)}"
           data-modul="${m}" data-in-stufe="${stufe.nr}">
           <span class="titel">${m}</span>
@@ -85,6 +92,7 @@ function zeigeStufe(nr) {
     fetch(modulUrl(k.dataset.modul), { method: 'HEAD', cache: 'no-cache' })
       .then(r => { if (r.ok) { k.classList.remove('aus'); k.querySelector('.bald')?.remove(); } }, () => {});
   }
+  return module.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -141,8 +149,11 @@ app.addEventListener('click', e => {
   const kachel = e.target.closest('[data-stufe]');
   if (kachel) {
     const stufe = STUFEN[kachel.dataset.stufe - 1];
-    sprichAnsage(`stufe-${stufe.nr}`); // Kinder können die Titel noch nicht lesen
-    zeigeStufe(stufe.nr);
+    const titel = sprichAnsage(`stufe-${stufe.nr}`); // Kinder können die Titel noch nicht lesen
+    if (!zeigeStufe(stufe.nr)) {
+      // alle Module dieser Stufe ausgeschaltet: nach dem Titel freundlich sagen, dass gerade nichts dran ist
+      titel.then(() => { if (app.querySelector('.stufe-leer')) sprichAnsage('stufe-leer'); });
+    }
     return;
   }
   if (e.target.closest('.code-fertig')) {

@@ -8,6 +8,11 @@ Ein Modul pro Übung. Module werden **automatisch eingetragen**: Es gibt keine L
 umgeschrieben mit `dateiStamm` aus `../aufnahmen.js` (klein, ä→ae, ö→oe, ü→ue, ß→sz, Sonstiges → `-`):
 „Blitzlesen“ → `blitzlesen.js`, „Wort-Fang“ → `wort-fang.js`, „Wörternetz“ → `woerternetz.js`,
 „Wo hörst du es?“ → `wo-hoerst-du-es.js`. Gibt es die Datei, wird die Kachel automatisch aktiv.
+`dateiStamm` steht in `../config.js` (`aufnahmen.js` reicht sie weiter).
+
+**Module an/aus:** Die Lehrkraft kann einzelne Module ausschalten (URL `aus=monsternamen.blitzlesen`, Feld
+`einstellungen.modulAus` = Liste der Dateistämme, Standard leer). `app.js` zeigt ausgeschaltete Module nicht als Kachel;
+ein Modul muss dafür nichts tun. Abfrage, falls nötig: `modulAn(einstellungen, 'Monsternamen')` aus `../config.js`.
 
 ## Schnittstelle
 
@@ -21,7 +26,7 @@ export function starte(behaelter, { einstellungen, zustand, zurueck }) {
 - `behaelter`: DOM-Element, in das das Modul zeichnet. Die Kopfzeile mit Zurück-Pfeil und
   Modulname baut `app.js` selbst.
 - `einstellungen`: Lehrkraft-Einstellungen aus der Adresse (`stand`, `hilfen`, `zeitmodus`, `tempo`,
-  `plosive`, `ieErlaubt`, `teppichNeuMischen`, `vorlesen`, `monsterTeil`, `schrift`), siehe `leseEinstellungen()` in `config.js`. Nur lesen.
+  `plosive`, `ieErlaubt`, `teppichNeuMischen`, `vorlesen`, `monsterTeil`, `schrift`, `modulAus`, …), siehe `leseEinstellungen()` in `config.js`. Nur lesen.
   - `vorlesen` (`'vor'` | `'nach'`, Standard `'vor'`, URL `v=`): gilt für **Rutschen und Leseapparat**.
     `'vor'` = die App spricht Silbe/Wort vor dem eigenen Lesen vor (Vormachen, bisheriges Verhalten).
     `'nach'` = das Kind liest zuerst selbst, die App spricht erst danach zur Kontrolle.
@@ -173,7 +178,8 @@ eine Regel `.fertig svg { width: 36px }` hat in einem anderen Modul jedes Bild i
 |---|---|---|
 | Bildercode (`codeeingabe.js`, `css/bildercode.css`) | `code-` | `.code-bild`, `.code-fertig`, `.code-abschluss` |
 | Belohnung (`belohnung.js`, `css/belohnung.css`) | `belohnung` | `.belohnung`, `.belohnung-sterne` |
-| Lehrkraft-Bereich (Passwort-Sperre, Schriftprobe in `app.css`) | `lk-` | `.lk-sperre`, `.lk-schriftprobe` |
+| Lehrkraft-Bereich (Passwort-Sperre, Schriftprobe, Module an/aus in `app.css`) | `lk-` | `.lk-sperre`, `.lk-schriftprobe`, `.lk-module` |
+| Leere Stufe in `app.js` (alle Module aus) | `stufe-leer` | `.stufe-leer`, `.stufe-leer-text` |
 | Hilfsseite Passwort-Hash (`test/passwort-hash.html`) | `ph-` | `.ph-feld`, `.ph-hash` |
 | Blitzlesen | `blitz-` | `.blitz-punkt`, `.blitz-ende` |
 | Leseapparat | `la-` | `.la-apparat`, `.la-bogen` |

@@ -36,7 +36,7 @@ const LOB_AB_AUFGABEN = 4; // in sehr kurzen Runden (z. B. nur „Mama“ bei St
 //   'vor'  – wie bisher: Laut klingt beim Rutschen, danach spricht die App Silbe/Wort vor, dann liest das Kind.
 //   'nach' – das Kind rutscht und liest zuerst selbst; Silbe/Wort spricht die App erst danach zur Kontrolle,
 //            wenn „Aufdecken“ getippt wird (Digiboard: Enter). Erst dann erscheint der Weiter-Pfeil.
-// OFFEN (Rückfrage an Anna): Soll im Modus 'nach' beim Rutschen der gedehnte Laut klingen?
+// Soll im Modus 'nach' beim Rutschen der gedehnte Laut klingen? Entscheidung Anna: ja (true).
 //   true = ja (nur die Silbe/das Wort wird zurückgehalten), false = ganz stumm rutschen.
 const LAUT_BEIM_RUTSCHEN_NACH = true;
 
