@@ -140,6 +140,9 @@ export const STUFEN = Object.freeze([
 //      'vor'  = die App spricht VOR dem eigenen Lesen vor (Vormachen) – Standard
 //      'nach' = das Kind liest zuerst selbst, die App spricht DANACH zur Kontrolle
 //      Die Module werten das Feld selbst aus (eigene Threads).
+//   mn Monsternamen: Teil, den die Lehrkraft festlegt (Feld `monsterTeil`): 0 = das Kind wählt (Standard),
+//      1 = zwei offene Silben, 2 = zwei Silben mit geschlossener letzter, 3 = drei offene Silben,
+//      4 = drei Silben mit geschlossener letzter (Teile siehe js/module/monsternamen.js)
 //   s  Schrift (Feld `schrift`, siehe SCHRIFTEN): 'andika' (Standard), 'grund', 'system'
 //   aus ausgeschaltete Module, Dateistämme mit Punkt getrennt, z. B. aus=monsternamen.blitzlesen
 //      (Feld `modulAus`, Liste der Stämme; Standard: leer = alle an; fehlt im Link, wenn alle an sind).
@@ -173,6 +176,7 @@ export const STANDARD = Object.freeze({
   ieErlaubt: false,                            // Silben/Wörter mit ie aussortiert
   teppichNeuMischen: false,                    // Silbenteppich: „Noch einmal“ = derselbe Teppich
   vorlesen: 'vor',                             // Rutschen/Leseapparat: erst vorsprechen, dann lesen
+  monsterTeil: 0,                              // Monsternamen: 0 = Kind wählt den Teil, 1–4 = fest
   schrift: 'andika',                           // freie Schrift mit einstöckigem a
   modulAus: [],                                // alle Module an
 });
@@ -207,6 +211,7 @@ export function leseEinstellungen(query = globalThis.location?.search ?? '') {
     ieErlaubt: p.has('ie') ? p.get('ie') === '1' : STANDARD.ieErlaubt,
     teppichNeuMischen: p.has('tm') ? p.get('tm') === '1' : STANDARD.teppichNeuMischen,
     vorlesen: ausListe(p.get('v'), VORLESEN, STANDARD.vorlesen),
+    monsterTeil: begrenze(parseInt(p.get('mn'), 10), 0, 4, STANDARD.monsterTeil),
     schrift: ausListe(p.get('s'), SCHRIFTEN.map(x => x.id), STANDARD.schrift),
     hilfen: {},
   };
@@ -226,7 +231,8 @@ export function einstellungenAlsParameter(e) {
   const parameter = new URLSearchParams({ b: e.stand, h, z: e.zeitmodus ? 1 : 0, t: e.tempo, p: e.plosive ? 1 : 0,
     gk: e.grossAnfang ? 1 : 0,
     ie: e.ieErlaubt ? 1 : 0, tm: e.teppichNeuMischen ? 1 : 0, v: e.vorlesen, s: e.schrift });
-  if (e.modulAus?.length) parameter.set('aus', e.modulAus.join('.'));
+  if (e.monsterTeil) parameter.set('mn', e.monsterTeil); // nur wenn festgelegt (0 = Kind wählt)
+  if (e.modulAus?.length) parameter.set('aus', e.modulAus.join('.')); // bleibt als Letztes
   return parameter.toString();
 }
 

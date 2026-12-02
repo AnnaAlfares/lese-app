@@ -88,6 +88,8 @@ export const ANSAGEN = Object.freeze({
   // Modul Rutschen
   'rutschen-anleitung': 'Leg deinen Finger auf die Kugel und rutsch langsam hinunter. Sprich mit!',
   'rutschen-jetzt-du': 'Jetzt lies du.',
+  // Monsternamen
+  'monsternamen-anleitung': 'Lies den Namen von dem Monster. Dann tippe auf das Auge und schau, wer es ist. Mit dem Schloss hältst du eine Silbe fest.',
 });
 
 /** Ansage-id eines Modulnamens, z. B. 'Wo hörst du es?' → 'modul-wo-hoerst-du-es'. */

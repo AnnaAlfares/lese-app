@@ -1,0 +1,114 @@
+/* Modul „Monsternamen“ – wird von js/module/monsternamen.js nachgeladen. Präfix: mn- */
+
+/* Ausnahme vom Präfix: blendet die Fußzeile der Seite aus, solange das Modul offen ist */
+body:has(.mn-modul) footer { display: none; }
+
+.mn-modul { display: flex; flex-direction: column; min-height: calc(100vh - 180px); }
+/* app.css setzt display für alle Knöpfe – hidden muss gewinnen */
+.mn-modul [hidden] { display: none; }
+.mn-hinweis { font-size: 28px; max-width: 900px; margin: 40px auto; }
+
+/* ---------- Auswahl ---------- */
+.mn-auswahl { flex: 1; display: flex; justify-content: center; align-items: center; gap: 28px; flex-wrap: wrap; }
+.mn-teil { background: #d3e4f5; width: 250px; height: 340px; padding: 16px 8px; position: relative; }
+.mn-teil.mn-zuletzt { outline: 5px solid #6f97c2; outline-offset: 4px; }
+.mn-teil:disabled { opacity: 0.35; box-shadow: none; }
+.mn-teil .mn-teil-bild { width: 150px; height: 164px; }
+.mn-teil-text { font-size: 36px; font-weight: 600; letter-spacing: 0.02em; display: flex; gap: 4px; }
+.mn-teil-text span { border-bottom: 4px solid currentColor; border-radius: 0 0 50% 50% / 0 0 18px 18px; padding: 0 4px 6px; }
+.mn-teil-nr { position: absolute; top: 12px; left: 18px; font-size: 24px; opacity: 0.5; }
+
+/* ---------- Name ---------- */
+.mn-name { display: flex; justify-content: center; min-height: 230px; padding-top: 4px; }
+.mn-wort {
+  display: inline-flex;
+  align-items: flex-start;
+  font-family: var(--schrift);
+  font-size: 128px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.mn-spalte { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 2px; border-radius: 24px; }
+.mn-silbe { position: relative; padding: 0 8px 10px; border-radius: 22px; cursor: default; transition: background 0.2s; }
+.mn-spalte.mn-fest .mn-silbe { background: #e3eefb; box-shadow: inset 0 0 0 4px #9bbbe0; }
+.mn-silbe.mn-dran { background: var(--neu); }
+.mn-mit-boegen .mn-silbe::after {
+  content: "";
+  position: absolute;
+  left: 10px; right: 10px; bottom: 2px;
+  height: 22px;
+  border-bottom: 6px solid currentColor;
+  border-radius: 0 0 50% 50% / 0 0 22px 22px;
+}
+.mn-mit-farben .mn-spalte:nth-child(odd) .mn-silbe { color: var(--silbe-blau); }
+.mn-mit-farben .mn-spalte:nth-child(even) .mn-silbe { color: var(--silbe-rot); }
+
+/* Vokal als Silbenkönig: kleine Krone über dem Vokal */
+.mn-vokal { position: relative; display: inline-block; }
+.mn-krone { position: absolute; left: 50%; top: -0.06em; width: 0.42em; height: 0.26em; transform: translateX(-50%); }
+
+/* Schloss: Silbe festhalten (Digiboard: Ziffer) */
+.mn-schloss { min-width: 96px; min-height: 64px; padding: 4px 14px; font-size: 24px; letter-spacing: 0; gap: 6px; color: #7a8796; }
+.mn-schloss svg { width: 34px; height: 34px; }
+.mn-schloss[aria-pressed="true"] { background: #e3eefb; border-color: #6f97c2; color: #2e5f93; }
+.mn-schloss.mn-wackel { animation: mn-wackel 0.45s ease-in-out 2; }
+@keyframes mn-wackel { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+
+/* ---------- Bühne mit Knöpfen ---------- */
+.mn-unten { flex: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 32px; }
+.mn-links, .mn-rechts { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.mn-links { justify-self: end; }
+.mn-rechts { justify-self: start; }
+.mn-neu, .mn-ohr, .mn-aufdecken { min-width: 120px; min-height: 100px; }
+.mn-neu svg, .mn-ohr svg, .mn-aufdecken svg { width: 60px; height: 60px; }
+.mn-aufdecken { background: #dcebdc; border-color: #4f8a4f; min-width: 150px; min-height: 120px; }
+.mn-aufdecken svg { width: 72px; height: 72px; }
+.mn-aufdecken.mn-schon { background: var(--flaeche); border-color: var(--rand); }
+.mn-anleitung { font-size: 36px; font-weight: 700; }
+
+.mn-buehne {
+  /* so groß wie es Höhe und Breite zulassen */
+  width: min(42vw, calc(100vh - 470px) * 240 / 262);
+  min-width: 220px;
+  aspect-ratio: 240 / 262;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+.mn-buehne:active { transform: none; }
+.mn-buehne svg { width: 100%; height: 100%; display: block; }
+.mn-buehne.mn-offen .mn-monster { animation: mn-auftritt 0.55s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 90%; }
+@keyframes mn-auftritt { from { transform: scale(0.4) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.mn-punkte { display: grid; grid-template-columns: repeat(5, 22px); gap: 12px; }
+.mn-punkt { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #b9c9da; }
+.mn-punkt.mn-voll { background: #6f97c2; border-color: #6f97c2; }
+
+/* ---------- Rundenende ---------- */
+.mn-ende { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.mn-galerie { display: grid; grid-template-columns: repeat(5, minmax(0, 190px)); gap: 12px 20px; justify-content: center; }
+.mn-galerie-monster {
+  flex-direction: column; gap: 0; padding: 4px; border: none; background: none; box-shadow: none;
+  font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: 0.03em;
+}
+.mn-galerie-bild { width: 120px; height: 131px; }
+.mn-galerie-name { text-align: center; overflow-wrap: normal; }
+.mn-ende-sterne { min-height: 110px; display: flex; justify-content: center; align-items: center; }
+.mn-ende-knoepfe { display: flex; gap: 32px; }
+.mn-ende-knoepfe button { min-width: 120px; min-height: 96px; }
+.mn-ende-knoepfe svg { width: 60px; height: 60px; }
+.mn-fertig { background: #dcebdc; border-color: #4f8a4f; }
+
+/* Digiboard (Full HD): größer */
+@media (min-width: 1600px) {
+  .mn-teil { width: 330px; height: 400px; }
+  .mn-teil .mn-teil-bild { width: 190px; height: 208px; }
+  .mn-teil-text { font-size: 52px; }
+  .mn-wort { font-size: 160px; }
+  .mn-name { min-height: 270px; }
+  .mn-galerie { grid-template-columns: repeat(5, minmax(0, 260px)); }
+  .mn-galerie-bild { width: 160px; height: 175px; }
+}
