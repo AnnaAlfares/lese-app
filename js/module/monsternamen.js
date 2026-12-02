@@ -19,15 +19,19 @@
 //      Alle „Lo…“-Monster haben also denselben Körper in derselben Farbe.
 //   4. Sperrliste (js/sperrliste.js): echte Wörter, Vornamen, Figuren und unpassende Wörter erscheinen nie.
 //
-// Steigerung (Vorschlag, wählbar auf dem Startbild des Moduls):
-//   1  zwei offene Silben          Lo-mu
-//   2  drei offene Silben          Lo-mu-fi
-//   3  letzte Silbe geschlossen    Lo-mun, Lo-mu-fis (2 oder 3 Silben, Schlusslaut m n l s f sch)
+// Steigerung (Entscheidung Anna):
+//   1  zwei offene Silben                     Lo-mu
+//   2  zwei Silben, letzte geschlossen        Lo-mun   (Schlusslaut m n l s f sch)
+//   3  drei offene Silben                     Lo-mu-fi
+//   4  drei Silben, letzte geschlossen        Lo-mu-fis
+// Die Lehrkraft legt den Teil fest (einstellungen.monsterTeil, URL-Parameter mn=1–4); ohne Festlegung
+// (mn fehlt bzw. 0) wählt das Kind auf dem Startbild des Moduls.
 // Silben nur aus dem Buchstabenstand (woerter.js), Konsonant + Vokal; nicht dehnbare Laute (t, k, p …)
 // erst mit dem Lehrkraft-Schalter einstellungen.plosive (wie im Leseapparat).
 //
-// Vorlesen (einstellungen.vorlesen, Vorschlag – Entscheidung Anna steht aus):
-//   'nach'  Das Kind liest zuerst selbst, „Aufdecken“ spricht den ganzen Namen zur Kontrolle.
+// Vorlesen (einstellungen.vorlesen, Entscheidung Anna):
+//   'nach'  Das Kind liest zuerst selbst. „Aufdecken“ spricht zur Kontrolle Silbe für Silbe
+//           (eigene Silben-Aufnahmen, sonst Gerätestimme) und danach den ganzen Namen.
 //   'vor'   Wie 'nach', aber die App spricht beim neuen Namen zuerst die Silben einzeln vor
 //           („Lo“ – „mu“ – „fi“); das Zusammenziehen zum ganzen Namen bleibt beim Kind.
 //
@@ -53,9 +57,10 @@ const MINDEST_LESEZEIT_MS = 1500;   // so lange muss ein Name zu sehen sein, bev
 const SCHLUSSLAUTE = ['m', 'n', 'l', 's', 'f', 'sch'];
 
 export const TEILE = Object.freeze([
-  { nr: 1, silben: [2],    geschlossen: false, beispiel: ['Lo', 'mu'] },
-  { nr: 2, silben: [3],    geschlossen: false, beispiel: ['Lo', 'mu', 'fi'] },
-  { nr: 3, silben: [2, 3], geschlossen: true,  beispiel: ['Lo', 'mun'] },
+  { nr: 1, silben: [2], geschlossen: false, beispiel: ['Lo', 'mu'] },
+  { nr: 2, silben: [2], geschlossen: true,  beispiel: ['Lo', 'mun'] },
+  { nr: 3, silben: [3], geschlossen: false, beispiel: ['Lo', 'mu', 'fi'] },
+  { nr: 4, silben: [3], geschlossen: true,  beispiel: ['Lo', 'mu', 'fis'] },
 ]);
 
 // ---------------------------------------------------------------------------
@@ -305,6 +310,8 @@ export function starte(behaelter, { einstellungen, zustand, zurueck } = {}) {
   const vorSprechen = einstellungen.vorlesen === 'vor';
   zustand.monsternamen ??= { teil: 1 };
   const merk = zustand.monsternamen;
+  // Teil von der Lehrkraft festgelegt (mn=1–4)? Dann keine Auswahl, sonst wählt das Kind.
+  const festerTeil = TEILE[(einstellungen.monsterTeil ?? 0) - 1] ?? null;
 
   const wurzel = document.createElement('div');
   wurzel.className = 'mn-modul';
@@ -318,7 +325,7 @@ export function starte(behaelter, { einstellungen, zustand, zurueck } = {}) {
 
   const s = {
     ansicht: 'auswahl',    // 'auswahl' | 'lesen' | 'ende'
-    teil: TEILE[merk.teil - 1] ?? TEILE[0],
+    teil: festerTeil ?? TEILE[merk.teil - 1] ?? TEILE[0],
     silben: [],
     gehalten: [],          // festgehaltene Silbe je Stelle oder null
     aufgedeckt: false,
@@ -340,18 +347,21 @@ export function starte(behaelter, { einstellungen, zustand, zurueck } = {}) {
     wurzel.querySelectorAll('.mn-dran').forEach(el => el.classList.remove('mn-dran'));
   }
 
-  // ---------- Auswahl: 2 Silben / 3 Silben / geschlossen ----------
+  // ---------- Auswahl: die vier Teile (nur ohne Festlegung durch die Lehrkraft) ----------
   function zeigeAuswahl() {
     abbrechen();
     s.ansicht = 'auswahl';
     const moeglich = t => !t.geschlossen || vorrat.schluss.length > 0;
     wurzel.innerHTML = `<div class="mn-auswahl">
       ${TEILE.map(t => {
-        const probe = erzeugeName(vorrat, t) ?? null;
+        // Beispiel auf der Kachel: der kürzeste von mehreren Namen, damit er auch in breiten Schriften passt
+        const probe = Array.from({ length: 12 }, () => erzeugeName(vorrat, t)).filter(Boolean)
+          .sort((x, y) => nameAus(x).length - nameAus(y).length)[0] ?? null;
         return `<button class="kachel mn-teil" data-teil="${t.nr}" ${moeglich(t) && probe ? '' : 'disabled'}
           aria-label="${t.beispiel.join('-')}">
           ${probe ? monsterSvg(probe, 'mn-teil-bild') : ''}
-          <span class="mn-teil-text">${t.beispiel.map(x => `<span>${x}</span>`).join('')}</span>
+          <span class="mn-teil-text">${(probe ? probe.map((x, i) => (i === 0 ? nameAus([x]) : silbeText(x))) : t.beispiel)
+            .map(x => `<span>${x}</span>`).join('')}</span>
           <span class="mn-teil-nr">${t.nr}</span></button>`;
       }).join('')}</div>`;
     wurzel.querySelector(`.mn-teil[data-teil="${s.teil.nr}"]:not(:disabled)`)?.classList.add('mn-zuletzt');
@@ -492,7 +502,18 @@ export function starte(behaelter, { einstellungen, zustand, zurueck } = {}) {
         rundeVoll = s.anzahl >= NAMEN_JE_RUNDE;
       }
     }
-    await warte(350); // das Monster erscheint, dann der Name
+    await warte(350); // das Monster erscheint, dann Silbe für Silbe und der ganze Name
+    if (token !== s.token) return;
+    const felder = [...wurzel.querySelectorAll('.mn-silbe')];
+    for (let i = 0; i < s.silben.length; i++) {
+      felder[i]?.classList.add('mn-dran');
+      await sprichSilbe(silbeText(s.silben[i]));
+      felder[i]?.classList.remove('mn-dran');
+      if (token !== s.token) return;
+      await warte(250);
+      if (token !== s.token) return;
+    }
+    await warte(250);
     if (token !== s.token) return;
     await sprichWort(name);
     if (token !== s.token) return;
@@ -520,7 +541,7 @@ export function starte(behaelter, { einstellungen, zustand, zurueck } = {}) {
       <div class="mn-ende-sterne"></div>
       <div class="mn-ende-knoepfe">
         <button class="mn-nochmal" aria-label="Noch eine Runde">${ICON.nochmal}</button>
-        <button class="mn-zur-auswahl" aria-label="Zur Auswahl">${ICON.auswahl}</button>
+        ${festerTeil ? '' : `<button class="mn-zur-auswahl" aria-label="Zur Auswahl">${ICON.auswahl}</button>`}
         <button class="mn-fertig" aria-label="Fertig">${ICON.haken}</button>
       </div></div>`;
     fasseSterneZusammen(wurzel.querySelector('.mn-ende-sterne'), s.runde.neu);
@@ -554,7 +575,7 @@ export function starte(behaelter, { einstellungen, zustand, zurueck } = {}) {
   const beiGroesse = () => { if (s.ansicht === 'lesen') passeEin(wurzel.querySelector('.mn-name')); };
   window.addEventListener('resize', beiGroesse);
 
-  zeigeAuswahl();
+  if (festerTeil) starteNeueRunde(); else zeigeAuswahl();
 
   return {
     aufraeumen() {

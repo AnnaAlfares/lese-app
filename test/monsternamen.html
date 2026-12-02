@@ -78,7 +78,7 @@
         const si = [x, vorrat.offen.find(y => y.text !== x.text)];
         return `<figure>${monsterSvg(si, 'mnt')}${nameAus(si)}</figure>`;
       }).join('');
-      const mitAllem = Array.from({ length: 8 }, () => erzeugeName(vorrat, TEILE[2], [null, null, null]))
+      const mitAllem = Array.from({ length: 8 }, () => erzeugeName(vorrat, TEILE[3]))
         .filter(Boolean).map(si => `<figure>${monsterSvg(si, 'mnt')}${nameAus(si)}<br><small>${JSON.stringify(merkmale(si))}</small></figure>`).join('');
       info.innerHTML = `
         <h2>Silbenvorrat bei Stand ${einstellungen.stand} (${einstellungen.plosive ? 'mit' : 'ohne'} Plosive)</h2>

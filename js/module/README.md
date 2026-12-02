@@ -21,7 +21,7 @@ export function starte(behaelter, { einstellungen, zustand, zurueck }) {
 - `behaelter`: DOM-Element, in das das Modul zeichnet. Die Kopfzeile mit Zurück-Pfeil und
   Modulname baut `app.js` selbst.
 - `einstellungen`: Lehrkraft-Einstellungen aus der Adresse (`stand`, `hilfen`, `zeitmodus`, `tempo`,
-  `plosive`, `ieErlaubt`, `teppichNeuMischen`, `vorlesen`, `schrift`), siehe `leseEinstellungen()` in `config.js`. Nur lesen.
+  `plosive`, `ieErlaubt`, `teppichNeuMischen`, `vorlesen`, `monsterTeil`, `schrift`), siehe `leseEinstellungen()` in `config.js`. Nur lesen.
   - `vorlesen` (`'vor'` | `'nach'`, Standard `'vor'`, URL `v=`): gilt für **Rutschen und Leseapparat**.
     `'vor'` = die App spricht Silbe/Wort vor dem eigenen Lesen vor (Vormachen, bisheriges Verhalten).
     `'nach'` = das Kind liest zuerst selbst, die App spricht erst danach zur Kontrolle.

@@ -35,7 +35,7 @@ export const ECHTE_WOERTER = [
   'mais', 'maus', 'haus', 'laus', 'eis', 'ei', 'nase', 'mus', 'see', 'sau', 'schaf', 'schal', 'moos', 'los',
   'mal', 'mail', 'menue', 'sofas', 'loch', 'fan', 'fun', 'film', 'filme', 'nil', 'mona', 'rom', 'wien',
   // klingen wie echte Wörter, obwohl anders geschrieben (v wie w, ph wie f …)
-  'wase', 'wiola',
+  'wase', 'wiola', 'pope',
   // Verben, Adjektive und kleine Wörter
   'baden', 'beten', 'fahren', 'fallen', 'faulen', 'fasen', 'feilen', 'heilen', 'heulen', 'holen', 'hupen', 'kaufen',
   'kosen', 'laben', 'laufen', 'leben', 'legen', 'leihen', 'lesen', 'loben', 'losen', 'malen', 'meinen', 'melden',
@@ -46,6 +46,7 @@ export const ECHTE_WOERTER = [
 ];
 
 // Gängige Vornamen (auch in mehrsprachigen Klassen) – Kinder sollen kein Monster mit ihrem Namen sehen.
+// Nur allgemein gängige Namen eintragen – NIE gezielt Namen von Kindern einer Klasse (Datenschutz, CLAUDE.md Regel 9).
 export const VORNAMEN = [
   // häufig in Deutschland
   'ada', 'alina', 'amelie', 'anna', 'ben', 'carla', 'elena', 'elias', 'ella', 'emil', 'emilia', 'emma', 'ela',

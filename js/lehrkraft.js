@@ -65,6 +65,14 @@ $('vorlesen').addEventListener('click', ev => {
   aktualisiere();
 });
 
+// Monsternamen: Teil festlegen (0 = Kind wählt)
+$('monster-teil').addEventListener('click', ev => {
+  const knopf = ev.target.closest('[data-monster-teil]');
+  if (!knopf) return;
+  e.monsterTeil = Number(knopf.dataset.monsterTeil);
+  aktualisiere();
+});
+
 // Schrift
 $('schriften').innerHTML = SCHRIFTEN
   .map(s => `<button data-schrift="${s.id}" title="${s.hinweis}">${s.titel}</button>`).join('');
@@ -111,6 +119,9 @@ function aktualisiere() {
   $('ie').setAttribute('aria-pressed', e.ieErlaubt);
   $('teppich-mischen').setAttribute('aria-pressed', e.teppichNeuMischen);
   for (const knopf of $('vorlesen').children) knopf.setAttribute('aria-pressed', knopf.dataset.vorlesen === e.vorlesen);
+  for (const knopf of $('monster-teil').children) {
+    knopf.setAttribute('aria-pressed', Number(knopf.dataset.monsterTeil) === e.monsterTeil);
+  }
   for (const knopf of $('schriften').children) knopf.setAttribute('aria-pressed', knopf.dataset.schrift === e.schrift);
   wendeSchriftAn(e.schrift);
   const ieStand = position('ie');

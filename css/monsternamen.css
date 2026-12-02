@@ -9,13 +9,13 @@ body:has(.mn-modul) footer { display: none; }
 .mn-hinweis { font-size: 28px; max-width: 900px; margin: 40px auto; }
 
 /* ---------- Auswahl ---------- */
-.mn-auswahl { flex: 1; display: flex; justify-content: center; align-items: center; gap: 40px; flex-wrap: wrap; }
-.mn-teil { background: #d3e4f5; width: 320px; height: 360px; position: relative; }
+.mn-auswahl { flex: 1; display: flex; justify-content: center; align-items: center; gap: 28px; flex-wrap: wrap; }
+.mn-teil { background: #d3e4f5; width: 250px; height: 340px; padding: 16px 8px; position: relative; }
 .mn-teil.mn-zuletzt { outline: 5px solid #6f97c2; outline-offset: 4px; }
 .mn-teil:disabled { opacity: 0.35; box-shadow: none; }
-.mn-teil .mn-teil-bild { width: 170px; height: 186px; }
-.mn-teil-text { font-size: 48px; font-weight: 600; letter-spacing: 0.06em; display: flex; gap: 14px; }
-.mn-teil-text span { border-bottom: 4px solid currentColor; border-radius: 0 0 50% 50% / 0 0 18px 18px; padding: 0 6px 6px; }
+.mn-teil .mn-teil-bild { width: 150px; height: 164px; }
+.mn-teil-text { font-size: 36px; font-weight: 600; letter-spacing: 0.02em; display: flex; gap: 4px; }
+.mn-teil-text span { border-bottom: 4px solid currentColor; border-radius: 0 0 50% 50% / 0 0 18px 18px; padding: 0 4px 6px; }
 .mn-teil-nr { position: absolute; top: 12px; left: 18px; font-size: 24px; opacity: 0.5; }
 
 /* ---------- Name ---------- */
@@ -104,6 +104,9 @@ body:has(.mn-modul) footer { display: none; }
 
 /* Digiboard (Full HD): größer */
 @media (min-width: 1600px) {
+  .mn-teil { width: 330px; height: 400px; }
+  .mn-teil .mn-teil-bild { width: 190px; height: 208px; }
+  .mn-teil-text { font-size: 52px; }
   .mn-wort { font-size: 160px; }
   .mn-name { min-height: 270px; }
   .mn-galerie { grid-template-columns: repeat(5, minmax(0, 260px)); }
