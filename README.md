@@ -28,7 +28,10 @@ ie = Wörter mit ie erlauben (Feld `ieErlaubt`, Standard aus),
 tm = Silbenteppich bei jedem Durchgang neu mischen (Feld `teppichNeuMischen`, Standard aus),
 v = Vorlesen beim Rutschen und im Leseapparat, `vor` = erst vorsprechen (Vormachen) oder `nach` = erst selbst lesen,
 dann zur Kontrolle (Feld `vorlesen`, Standard `vor`),
-s = Schrift `andika` | `grund` | `system` (Feld `schrift`, Standard `andika`)). Den Link erzeugt `lehrkraft.html`;
+s = Schrift `andika` | `grund` | `system` (Feld `schrift`, Standard `andika`),
+aus = ausgeschaltete Module als Dateistämme mit Punkt, z. B. `aus=monsternamen.blitzlesen` (Feld `modulAus`,
+Standard leer = alle an; ausgeschaltete Module erscheinen nicht als Kachel, eine Stufe ganz ohne Module sagt
+„Hier gibt es gerade nichts zu üben.“)). Den Link erzeugt `lehrkraft.html`;
 Lesen und Schreiben der Parameter steht in `js/config.js`.
 
 ### Lehrkraft-Bereich: Passwort
