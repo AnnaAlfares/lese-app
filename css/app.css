@@ -124,6 +124,11 @@ footer a { color: #777; }
 .kachel.aus { opacity: 0.45; box-shadow: none; }
 .kachel .bald { font-size: 20px; opacity: 0.8; }
 
+/* Stufe, deren Module die Lehrkraft alle ausgeschaltet hat (aus=…): ruhiger Hinweis statt Kacheln */
+.stufe-leer { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 80px; }
+.stufe-leer-text { margin: 0; font-size: 40px; color: #555; }
+.stufe-leer-ton svg { width: 40px; height: 40px; }
+
 .zurueck svg { width: 40px; height: 40px; }
 
 /* ---------- Lehrkraft-Bereich ---------- */
@@ -169,6 +174,9 @@ footer a { color: #777; }
 #schriften [data-schrift="andika"] { font-family: "Andika Lese", var(--schrift-system); }
 #schriften [data-schrift="grund"]  { font-family: "Grundschrift Lese", var(--schrift-system); }
 #schriften [data-schrift="system"] { font-family: var(--schrift-system); }
+.lk-module { display: flex; flex-direction: column; gap: 12px; }
+.lk-module-stufe { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.lk-module-titel { min-width: 260px; font-size: 20px; color: #555; }
 .lk-schriftprobe { font-size: 40px; margin: 12px 0 0; }
 
 /* ---------- Passwort-Sperre des Lehrkraft-Bereichs (ruhig, kein Pop-up) ---------- */

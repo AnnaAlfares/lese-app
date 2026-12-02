@@ -139,6 +139,9 @@ export const STUFEN = Object.freeze([
 //      'nach' = das Kind liest zuerst selbst, die App spricht DANACH zur Kontrolle
 //      Die Module werten das Feld selbst aus (eigene Threads).
 //   s  Schrift (Feld `schrift`, siehe SCHRIFTEN): 'andika' (Standard), 'grund', 'system'
+//   aus ausgeschaltete Module, Dateistämme mit Punkt getrennt, z. B. aus=monsternamen.blitzlesen
+//      (Feld `modulAus`, Liste der Stämme; Standard: leer = alle an; fehlt im Link, wenn alle an sind).
+//      Ausgeschaltete Module erscheinen in der App nicht als Kachel (app.js). Abfrage: modulAn(e, name).
 
 export const HILFEN = Object.freeze([
   { id: 'boegen',   kuerzel: 'b', titel: 'Silbenbögen' },
@@ -168,7 +171,21 @@ export const STANDARD = Object.freeze({
   teppichNeuMischen: false,                    // Silbenteppich: „Noch einmal“ = derselbe Teppich
   vorlesen: 'vor',                             // Rutschen/Leseapparat: erst vorsprechen, dann lesen
   schrift: 'andika',                           // freie Schrift mit einstöckigem a
+  modulAus: [],                                // alle Module an
 });
+
+/** Text → Dateistamm: klein, ä→ae, ö→oe, ü→ue, ß→sz, sonst nur a–z, 0–9 und „-“ („Wort-Fang“ → „wort-fang“).
+ *  Name der Modul-Datei, Kennung im Parameter aus=, Grundlage der Aufnahme-Dateinamen (aufnahmen.js). */
+export function dateiStamm(text) {
+  return text.toLowerCase()
+    .replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'sz')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Ist das Modul (Kachelname aus STUFEN) eingeschaltet? */
+export function modulAn(e, name) {
+  return !e.modulAus.includes(dateiStamm(name));
+}
 
 const ausListe = (wert, liste, ersatz) => (liste.includes(wert) ? wert : ersatz);
 
@@ -189,6 +206,9 @@ export function leseEinstellungen(query = globalThis.location?.search ?? '') {
     schrift: ausListe(p.get('s'), SCHRIFTEN.map(x => x.id), STANDARD.schrift),
     hilfen: {},
   };
+  // Module aus: nur bekannte Stämme, in der Reihenfolge der Lernleiter, ohne Doppelte
+  const aus = new Set((p.get('aus') ?? '').split('.'));
+  e.modulAus = STUFEN.flatMap(st => st.module).map(dateiStamm).filter(m => aus.has(m));
   const h = p.get('h');
   for (const hilfe of HILFEN) {
     e.hilfen[hilfe.id] = h === null ? STANDARD.hilfen.includes(hilfe.id) : h.includes(hilfe.kuerzel);
@@ -199,9 +219,10 @@ export function leseEinstellungen(query = globalThis.location?.search ?? '') {
 /** Baut aus Einstellungen den Query-String (ohne „?“). */
 export function einstellungenAlsParameter(e) {
   const h = HILFEN.filter(hilfe => e.hilfen[hilfe.id]).map(hilfe => hilfe.kuerzel).join('') || '0';
-  return new URLSearchParams({ b: e.stand, h, z: e.zeitmodus ? 1 : 0, t: e.tempo, p: e.plosive ? 1 : 0,
-    ie: e.ieErlaubt ? 1 : 0, tm: e.teppichNeuMischen ? 1 : 0, v: e.vorlesen, s: e.schrift })
-    .toString();
+  const parameter = new URLSearchParams({ b: e.stand, h, z: e.zeitmodus ? 1 : 0, t: e.tempo, p: e.plosive ? 1 : 0,
+    ie: e.ieErlaubt ? 1 : 0, tm: e.teppichNeuMischen ? 1 : 0, v: e.vorlesen, s: e.schrift });
+  if (e.modulAus?.length) parameter.set('aus', e.modulAus.join('.'));
+  return parameter.toString();
 }
 
 /** Setzt die Schrift der Seite (<html data-schrift="…">, Regeln in css/app.css). */

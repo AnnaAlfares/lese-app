@@ -8,7 +8,7 @@
 //   assets/audio/woerter/<wort>.mp3      woerter/rose.mp3, woerter/lama.mp3
 //   assets/audio/ansagen/<ansage-id>.mp3 ansagen/stufe-1.mp3, ansagen/zurueck.mp3
 
-import { AUDIO, BUCHSTABEN, STUFEN, graphem } from './config.js';
+import { AUDIO, BUCHSTABEN, STUFEN, graphem, dateiStamm } from './config.js';
 import { lesbareSilben, lesbareWoerter, SICHTWOERTER } from './woerter.js';
 
 export const ARTEN = Object.freeze({
@@ -18,12 +18,8 @@ export const ARTEN = Object.freeze({
   ansage: { ordner: 'ansagen', titel: 'Ansagen' },
 });
 
-/** Text → Dateiname ohne Endung: klein, Umlaute umschreiben, nur a–z, 0–9 und „-“. */
-export function dateiStamm(text) {
-  return text.toLowerCase()
-    .replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'sz')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
+// Text → Dateiname ohne Endung: steht jetzt in config.js (auch für Module an/aus), hier weitergereicht.
+export { dateiStamm };
 
 /** Pfad relativ zu assets/audio/, z. B. datei('wort', 'Rose') → 'woerter/rose.mp3'. */
 export function datei(art, wert) {
@@ -57,6 +53,7 @@ export const ANSAGEN = Object.freeze({
   // Startseite
   ...Object.fromEntries(STUFEN.map(s => [`stufe-${s.nr}`, s.titel])),
   zurueck: 'Zurück',
+  'stufe-leer': 'Hier gibt es gerade nichts zu üben.',   // Stufe, deren Module alle ausgeschaltet sind
   // Modulnamen (für die Kacheln der Stufen)
   ...Object.fromEntries(STUFEN.flatMap(s => s.module).map(m => [`modul-${dateiStamm(m)}`, m])),
   // Bildercode (CLAUDE.md, Regel 10): Zahlen; die Bildnamen sind Wörter (siehe CODEBILDER)
