@@ -20,9 +20,10 @@ python3 -m http.server 8000
 
 Dann im Browser <http://localhost:8000> öffnen. Es gibt keinen Build-Schritt und keine Abhängigkeiten.
 
-Einstellungen der Lehrkraft stehen nur in der Adresse, z. B. `index.html?b=12&h=bfi&z=0&t=80&p=0&ie=0&tm=0&v=vor&s=andika`
+Einstellungen der Lehrkraft stehen nur in der Adresse, z. B. `index.html?b=12&h=bfi&z=0&t=80&p=0&gk=0&ie=0&tm=0&v=vor&s=andika`
 (b = Buchstabenstand 1–41, h = Hilfen, z = Zeitmodus (Standard aus), t = Sprechtempo in %,
 p = Plosive im Leseapparat (Feld `plosive`, Standard aus),
+gk = Großbuchstabe am Silbenanfang im Leseapparat, „Ma“ statt „ma“ (Feld `grossAnfang`, Standard aus),
 ie = Wörter mit ie erlauben (Feld `ieErlaubt`, Standard aus),
 tm = Silbenteppich bei jedem Durchgang neu mischen (Feld `teppichNeuMischen`, Standard aus),
 v = Vorlesen beim Rutschen und im Leseapparat, `vor` = erst vorsprechen (Vormachen) oder `nach` = erst selbst lesen,
