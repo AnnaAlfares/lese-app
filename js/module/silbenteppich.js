@@ -479,11 +479,17 @@ export function starte(wurzel, { einstellungen, zustand }) {
       sprichAnsage('noch-einmal-lesen');
       zeigeTeppich(modus);
     }
+    function neuerTeppich() {
+      sprichAnsage('neuer-teppich');
+      if (!neuMischen) wahl.nummer++;   // bei „jeder Durchgang neu gemischt“ mischt zeigeTeppich selbst
+      zeigeTeppich(modus);
+    }
 
-    // Digiboard: Leertaste = Start bzw. nächste Silbe (am Ende: noch einmal), Enter = Start bzw. vorsprechen
+    // Digiboard: Leertaste = Start bzw. nächste Silbe (am Ende: neuer Teppich, Entscheidung Anna),
+    // Enter = Start bzw. vorsprechen
     tastenJetzt = {
       weiter() {
-        if (fertig) return nochEinmal();
+        if (fertig) return neuerTeppich();
         if (!laeuft) return start();
         weiter();
       },
@@ -502,7 +508,7 @@ export function starte(wurzel, { einstellungen, zustand }) {
       const aktion = e.target.closest('[data-aktion]')?.dataset.aktion;
       if (aktion === 'nochmal') return nochEinmal();
       if (aktion === 'auswahl') return zeigeAuswahl();
-      if (aktion === 'neu') { sprichAnsage('neuer-teppich'); if (!neuMischen) wahl.nummer++; return zeigeTeppich(modus); }
+      if (aktion === 'neu') return neuerTeppich();
       if (e.target.closest('.st-teppich')) weiter(); // Antippen irgendwo auf dem Teppich: nächste Silbe
     };
 
