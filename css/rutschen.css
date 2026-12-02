@@ -4,7 +4,7 @@
 body:has(.rutsch-modul) footer { display: none; }
 
 .rutsch-modul { display: flex; flex-direction: column; }
-.rutsch-leiste { display: flex; justify-content: center; margin-bottom: 8px; }
+.rutsch-leiste { display: flex; justify-content: center; margin-bottom: 20px; }
 
 /* Auswahl Silben / Wörter */
 .rutsch-teil { background: #d3e4f5; width: 340px; }
@@ -26,7 +26,9 @@ body:has(.rutsch-modul) footer { display: none; }
   display: block;
   height: auto;
   /* so groß wie möglich: passt in die Höhe (Kopf und Ergebniszeile abziehen) und in die Breite */
-  width: min(calc((100vw - 140px) / var(--anzahl, 1)), calc((100vh - 360px) * 360 / 470));
+  /* --verh = Breite/Höhe der Bahn (eine Silbe schmal, ein Wort breiter) */
+  width: min(calc(100vw - 140px), calc((100vh - 375px) * var(--verh, 0.766)));
+  overflow: visible;        /* hohe Buchstaben (z. B. Grundschrift) nicht oben abschneiden */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -35,12 +37,19 @@ body:has(.rutsch-modul) footer { display: none; }
 .rutsch-bild .rutsch-bahn-weg { fill: none; stroke: var(--farbe); stroke-opacity: 0.35; stroke-width: 58; stroke-linecap: round; }
 .rutsch-bild .rutsch-laut { font-family: var(--schrift); font-size: 120px; font-weight: 600; text-anchor: middle; fill: var(--farbe); }
 .rutsch-bild .rutsch-leuchte { fill: var(--neu); opacity: 0; transition: opacity 0.15s; }
-.rutsch-bild.rutsch-klingt-k .rutsch-leuchte-k,
-.rutsch-bild.rutsch-klingt-v .rutsch-leuchte-v { opacity: 1; }
+.rutsch-bild .rutsch-klingt-k .rutsch-leuchte-k,
+.rutsch-bild .rutsch-klingt-v .rutsch-leuchte-v { opacity: 1; }
 .rutsch-bild .rutsch-haltespur { font-family: var(--schrift); font-size: 44px; font-weight: 600; text-anchor: middle; fill: var(--farbe); opacity: 0.25; }
-.rutsch-bild.rutsch-klingt-k .rutsch-haltespur { opacity: 0.55; }
+.rutsch-bild .rutsch-klingt-k .rutsch-haltespur { opacity: 0.55; }
+/* Wort-Bahn: Abschnitte stoßen gerade aneinander; Silbenfarbe schon vor dem Rutschen leicht sichtbar */
+.rutsch-wort .rutsch-bahn-grund, .rutsch-wort .rutsch-bahn-weg { stroke-linecap: butt; }
+.rutsch-wort .rutsch-bahn-grund { stroke: var(--farbe); stroke-opacity: 0.14; }
+/* nur zum Messen der Laut-Grenze, unsichtbar */
+.rutsch-bild .rutsch-messen { fill: none; stroke: none; }
+/* Silbengrenze in der Wort-Bahn: schmale Lücke in Hintergrundfarbe */
+.rutsch-bild .rutsch-trenner { stroke: var(--hintergrund); stroke-width: 10; stroke-linecap: round; }
 .rutsch-bild .rutsch-landung { fill: #e9e2d3; }
-.rutsch-bild .rutsch-kugel { fill: #fff; stroke: var(--farbe); stroke-width: 8; }
+.rutsch-bild .rutsch-kugel { fill: #fff; stroke-width: 8; }
 .rutsch-feld.rutsch-dran .rutsch-bild:not(.rutsch-aktiv):not(.rutsch-gerutscht) .rutsch-kugel { animation: rutsch-wippen 1.6s ease-in-out infinite; }
 .rutsch-bild.rutsch-aktiv .rutsch-kugel { fill: var(--neu); }
 @keyframes rutsch-wippen { 50% { stroke-width: 16; } }
@@ -49,6 +58,15 @@ body:has(.rutsch-modul) footer { display: none; }
 .rutsch-ergebnis { display: flex; justify-content: center; align-items: center; gap: 32px; min-height: 120px; }
 .rutsch-ergebnis .rutsch-lesewort, .rutsch-ergebnis .rutsch-vorlesen, .rutsch-ergebnis .rutsch-weiter { visibility: hidden; }
 .rutsch-geschafft .rutsch-ergebnis .rutsch-lesewort, .rutsch-geschafft .rutsch-ergebnis .rutsch-vorlesen, .rutsch-geschafft .rutsch-ergebnis .rutsch-weiter { visibility: visible; }
+/* Modus „erst selbst lesen“ (v=nach): Aufdecken statt Lautsprecher; Lautsprecher und Weiter erst nach dem Aufdecken */
+.rutsch-ergebnis .rutsch-aufdecken { visibility: hidden; min-width: 120px; min-height: 96px; background: var(--neu); border-color: #d8b84a; }
+.rutsch-ergebnis .rutsch-aufdecken svg { width: 64px; height: 64px; }
+.rutsch-nach.rutsch-geschafft .rutsch-ergebnis .rutsch-aufdecken { visibility: visible; }
+.rutsch-nach.rutsch-geschafft .rutsch-ergebnis .rutsch-vorlesen,
+.rutsch-nach.rutsch-geschafft .rutsch-ergebnis .rutsch-weiter { visibility: hidden; }
+.rutsch-nach.rutsch-geschafft.rutsch-aufgedeckt .rutsch-ergebnis .rutsch-aufdecken { display: none; }
+.rutsch-nach.rutsch-geschafft.rutsch-aufgedeckt .rutsch-ergebnis .rutsch-vorlesen,
+.rutsch-nach.rutsch-geschafft.rutsch-aufgedeckt .rutsch-ergebnis .rutsch-weiter { visibility: visible; }
 .rutsch-lesewort { display: flex; font-size: 88px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.1; }
 .rutsch-lesewort.rutsch-mit-boegen .rutsch-silbe {
   padding: 0 8px 10px;
